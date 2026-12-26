@@ -25,7 +25,10 @@ python serve.py
 | `src/sim/geo.js` | 地形、移動、翻越、射線、自動找路 |
 | `src/sim/data.js` | 武器、角色、敵人、難度的所有數值 |
 | `src/sim/world.js` | 規則核心：射擊、技能、敵人 AI、任務、小隊對抗。沒有畫面程式碼，之後伺服器直接用同一份 |
-| `src/levels/ch01.js` | 第 1 章的地形、敵人、任務、對話。**加關卡就是加一個這種檔案** |
+| `src/levels/ch01.js`～`ch12.js` | 十二章的地形、敵人、任務、對話。**加關卡就是加一個這種檔案**，再到 `src/main.js` 的 `CHAPTERS` 登記 |
+| `src/levels/build.js` | 排地形用的小工具：牆、坡道、平台、欄杆、道具 |
+| `src/gfx/themes.js`、`themes2.js` | 各章的場景風格：地下電網、競技場、天空、熔岩、海岸、深海、空軌、總部、格網 |
+| `src/gfx/mech.js` | 會動的東西：無人機、頭目、列車、電弧、閘門、水位、培養艙、輸送帶 |
 | `src/gfx/` | 材質產生、關卡畫面、角色與槍模、特效 |
 | `src/gfx/kit.js`、`props.js` | 場景零件：外牆、貨櫃、車、攤位、倉庫結構。大小全部取自關卡的碰撞方塊，改外觀不影響碰撞 |
 | `src/gfx/synth.js`、`audio.js` | 音效合成、距離與遮蔽、殘響 |
@@ -36,7 +39,7 @@ python serve.py
 | `src/hud.js`、`src/main.js` | 戰鬥介面、選單、流程 |
 | `src/dev-bot.js` | 測試用自動玩家 |
 
-任務步驟的種類：`reach`（抵達）、`clear`（清空）、`use`（互動）、`hold`（守住，可分波次）。
+任務步驟的種類：`reach`（抵達）、`clear`（清空）、`use`（互動）、`hold`（守住，可分波次）、`multi`（多個互動點）、`score`（累積擊倒）、`choice`（劇情抉擇）。步驟可加 `limit`（限時）、`water`（水位）、`phases`（頭目階段）、`ally`（隊友）、`escort`（護送）。
 
 ## 測試（需要 Node）
 
@@ -49,6 +52,12 @@ node tools/check-level.mjs
 node tools/playtest-sim.mjs
 ```
 不開畫面，讓自動玩家用各種角色和難度打完整章，看會不會卡關、難度是否合理。
+
+```bash
+node tools/check.mjs ch05
+node tools/playtest.mjs ch05 normal 3
+```
+第 2 章以後用這兩個：前者檢查位置走不走得到，後者自動通關 3 次。
 
 ```bash
 node tools/fuzz-movement.mjs

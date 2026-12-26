@@ -8,7 +8,7 @@ export function makeBot(skill = .05) {
     if (tgt?.alive) { const x = tgt.pos.x - me.pos.x, z = tgt.pos.z - me.pos.z, d = Math.hypot(x, z); yaw = Math.atan2(-x, -z) + (Math.random() - .5) * skill; pitch = Math.atan2(tgt.pos.y + 1.1 - e.y, d) + (Math.random() - .5) * skill * .6; fire = react < 0; }
     const foe = () => W.actors.filter(a => a.team !== me.team && a.alive && !a.calm).sort((a, b) => dist2(a.pos, me.pos) - dist2(b.pos, me.pos))[0]?.pos;
     const G = W.goal; if (G) goal = { x: G[0], y: G[1], z: G[2] }; if (!S || S.type === 'clear' || S.type === 'score' || (S.type === 'use' && S.clear && W.st.left) || (S.type === 'hold' && W.st.prog >= 1)) goal = foe();
-    if (me.hp < 45) { const m = W.items.filter(i => i.on && i.type === 'med').sort((a, b) => dist2(a, me.pos) - dist2(b, me.pos))[0]; if (m && dist2(m, me.pos) < 40) goal = m; }
+    if (me.hp < 45) { const m = W.items.filter(i => i.on && i.type === 'med').sort((a, b) => dist2(a, me.pos) - dist2(b, me.pos))[0]; if (m && dist2(m, me.pos) < 40 && W.nav.path(me.pos, m).length) goal = m; }
     let mx = 0, mz = 0; if (goal && !(S?.type === 'hold' && W.st.near && me.hp >= 45 && W.st.prog < 1)) { if ((pt -= dt) <= 0) { pt = .5; path = W.nav.path(me.pos, goal); } while (path.length && Math.hypot(path[0].x - me.pos.x, path[0].z - me.pos.z) < .5) path.shift(); const n = path[0] || goal, x = n.x - me.pos.x, z = n.z - me.pos.z, l = Math.hypot(x, z) || 1, stop = tgt && (!S || S.type === 'clear' || S.type === 'score') && dist2(tgt.pos, me.pos) < 14; if (!stop && l > .3) { if (!tgt) yaw = Math.atan2(-x, -z); const s = Math.sin(yaw), c = Math.cos(yaw); mx = (x * c - z * s) / l; mz = (-x * s - z * c) / l; } }
     if (S && W.can && W.can.verb === S.verb) mx = mz = 0;
     // 前面有會傷人的電弧或列車就先等

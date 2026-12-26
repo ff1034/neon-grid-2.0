@@ -24,6 +24,13 @@ export const FOES = {
   krow: { name: 'K-ROW', model: 'rusher', rig: 'krow', size: 1.22, boss: true, hp: 520, sh: 240, speed: 3.6, wi: 0, dmg: .42, rate: 7, burst: [5, 9], rest: [1.4, 2.2], pref: 12, skill: 1, color: 0x8a7a3a, glow: 0xffd23a, ring: 6.5 },
   champ: { name: '霓影', model: 'neon', boss: true, hp: 420, sh: 200, speed: 6.4, wi: 0, dmg: .4, rate: 7, burst: [4, 7], rest: [1, 1.7], pref: 11, skill: .85, color: 0xd8408f, glow: 0xff4fa8, dash: 4, yield: .2 },
   vex: { name: 'VEX-9', model: 'marksman', rig: 'vex', boss: true, hp: 460, sh: 220, speed: 5.4, wi: 2, dmg: .42, rate: .7, burst: [1, 1], rest: [1.5, 2.3], pref: 24, skill: .42, color: 0xb9c4d6, glow: 0xb06bff, aimT: 1, dash: 4.5, yield: .15 },
+  clone: { name: '複製體', model: 'seven', hp: 85, sh: 25, speed: 5.4, wi: 0, dmg: .42, rate: 6, burst: [3, 5], rest: [.8, 1.5], pref: 14, skill: 1, color: 0x2f8fd0, glow: 0xff4a5a },
+  valve: { name: '冷卻閥', hp: 130, sh: 0, speed: 0, wi: 0, dmg: 0, rate: 1, burst: [0, 0], rest: [9, 9], pref: 1, skill: 1, color: 0x59c8ff, glow: 0x59c8ff, fly: true, still: true },
+  worker: { name: '工人', model: 'trooper', hp: 100, sh: 0, speed: 5.2, wi: 0, dmg: 0, rate: 1, burst: [0, 0], rest: [9, 9], pref: 1, skill: 1, color: 0xff9a3a, glow: 0x7dffb0, tint: 0xffb060 },
+  crimson: { name: '赤弦', model: 'rusher', rig: 'crimson', size: 1.12, boss: true, hp: 560, sh: 220, speed: 4.8, wi: 1, dmg: .4, rate: 1.4, burst: [2, 3], rest: [1.2, 1.9], pref: 8, skill: .85, color: 0xd0402a, glow: 0xff6a2a, ring: 9, swap: [1, 0, 2] },
+  crow2: { name: '鈦鴉', model: 'crow', boss: true, hp: 520, sh: 280, speed: 4.4, wi: 1, dmg: .4, rate: 1, burst: [1, 2], rest: [1.2, 1.9], pref: 8, skill: .9, color: 0xc98a2e, glow: 0xffb43a, ring: 8, yield: .2 },
+  rain2: { name: '雨刃', model: 'raincut', boss: true, hp: 540, sh: 240, speed: 6.4, wi: 1, dmg: .4, rate: 1.2, burst: [1, 2], rest: [1.1, 1.8], pref: 7, skill: .8, color: 0x8d9aa8, glow: 0xff2f55, dash: 4, yield: .18 },
+  nulla: { name: 'NULLA', model: 'seven', rig: 'nulla', size: 1.08, boss: true, hp: 600, sh: 160, speed: 6.2, wi: 0, dmg: .34, rate: 5, burst: [3, 6], rest: [1.2, 2], pref: 13, skill: .95, color: 0xe8f4ff, glow: 0xffffff, dash: 5, ring: 11, yield: .03 },
   raincut: { name: '雨刃', boss: true, hp: 480, sh: 220, speed: 6, wi: 1, dmg: .4, rate: 1.2, burst: [1, 2], rest: [1.3, 2], pref: 7, skill: .8, color: 0x8d9aa8, glow: 0xff2f55, dash: 5 },
 };
 export const DIFFS = {

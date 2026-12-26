@@ -19,6 +19,7 @@ export class Terrain {
     this.b = level.bounds; this.boxes = level.boxes.filter(b => !b.ghost); this.ramps = level.ramps || [];
     this.dynamic = [];   // 能量壁壘這類臨時障礙（只擋子彈）
     this.solid = [];     // 關著的門與閘：擋人也擋子彈
+    this.movers = (level.movers || []).map(m => ({ ...m, m0: m, dx: 0, dy: 0, dz: 0 }));   // 會移動的平台
     this.base = level.base ?? 0;   // 最底的地面高度；空中關卡是很深的負值，等於沒有地面
     this.grid = new Map();
     this.boxes.forEach(b => { for (let i = Math.floor((b.x0 - 1) / CELL); i <= Math.floor((b.x1 + 1) / CELL); i++) for (let j = Math.floor((b.z0 - 1) / CELL); j <= Math.floor((b.z1 + 1) / CELL); j++) { const k = i * 4096 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } });
@@ -28,6 +29,7 @@ export class Terrain {
   blocked(x, y, z, lift = P.step, h = P.height, r = P.radius) {
     if (x - r < this.b[0] || x + r > this.b[2] || z - r < this.b[1] || z + r > this.b[3]) return true;
     for (const b of this.near(x, z)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + lift < b.y1 && y + h > b.y0) return true;
+    for (const b of this.movers) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + lift < b.y1 && y + h > b.y0) return true;
     for (const b of this.solid) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + lift < b.y1 && y + h > b.y0) return true;
     for (const s of this.ramps) if (x > s.x0 - r * .5 && x < s.x1 + r * .5 && z > s.z0 - r * .5 && z < s.z1 + r * .5) { const g = rampH(s, x, z); if (g > y + lift && s.y0 < y + h && y < g) return true; }
     return false;
@@ -36,6 +38,7 @@ export class Terrain {
   ground(x, z, y, lift = P.step, r = P.radius * .7) {
     let g = this.base;
     for (const b of this.near(x, z)) if (b.y1 > g && b.y1 <= y + lift + 1e-4 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) g = b.y1;
+    for (const b of this.movers) if (b.y1 > g && b.y1 <= y + lift + 1e-4 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) g = b.y1;
     for (const s of this.ramps) if (x > s.x0 - .18 && x < s.x1 + .18 && z > s.z0 - .18 && z < s.z1 + .18) { const h = rampH(s, x, z); if (h > g && h <= y + lift + .15) g = h; }
     return g;
   }
@@ -53,7 +56,7 @@ export class Terrain {
       }
       if (ax >= 0 && t0 < t) { t = t0; nx = ax === 0 ? sg : 0; ny = ax === 1 ? sg : 0; nz = ax === 2 ? sg : 0; hit = b; }
     };
-    for (const b of this.boxes) test(b);
+    for (const b of this.boxes) test(b); for (const b of this.movers) test(b);
     for (const b of this.dynamic) if (b.team !== team) test(b); for (const b of this.solid) if (!b.see) test(b);
     for (const s of this.ramps) {
       let t0 = 0, t1 = t, ok = true;
@@ -134,9 +137,10 @@ export class Nav {
   }
   nearest(p, comp = 0) {
     const ci = Math.floor((p.x - this.x0) / this.s), cj = Math.floor((p.z - this.z0) / this.s); let best = null, bd = 1e9;
-    for (let r = 0; r < 7 && !best; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+    for (let r = 0; r < 9 && bd > (r - 1) * this.s; r++)   // 頭頂上的樓層要算很遠，否則站在家具上會被當成在屋頂
+      for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
       if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= this.w || j >= this.h) continue;
-      for (const n of this.cells[j * this.w + i]) if (!comp || n.comp === comp) { const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 3; if (d < bd) { bd = d; best = n; } }
+      for (const n of this.cells[j * this.w + i]) if (!comp || n.comp === comp) { const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * (n.y > p.y + 1.2 ? 9 : 3); if (d < bd) { bd = d; best = n; } }
     }
     return best;
   }

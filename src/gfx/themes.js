@@ -1,6 +1,7 @@
 // 第 2 章起的場景零件。位置與大小都來自關卡的碰撞方塊；這裡只負責長相
 import * as THREE from 'three';
 import { DECAL as D } from './kit.js';
+import { PROPS2, DRESS2, STYLE } from './themes2.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, YE = 0xc9981c, DK = 0x22262b, GR = 0x4a5259, LT = 0x9aa3ab;
 const mid = b => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0, b.y1 - b.y0];
 const rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -38,7 +39,7 @@ export const PROPS = {
   /** 培養艙：外殼。裡面的人由 mech.js 放進去 */
   pod(K, b, lv) {
     const [x, z] = mid(b), H = b.y1 - b.y0, f = b.face || 1; ao(K, x, z, 1.4, 1.3); K.at(x, b.y0, z, f > 0 ? 0 : PI); K.cyl('coat', 0, .16, 0, .72, .32, { seg: 20, col: 0xc8d0d6 }); K.cyl('coat', 0, H - .18, 0, .7, .36, { seg: 20, col: 0xc8d0d6 }); K.ring('neon', 0, .34, 0, .6, .03, { col: 0x9fe8ff, k: 1.7 }); K.ring('neon', 0, H - .38, 0, .6, .03, { col: 0x9fe8ff, k: 1.7 }); K.box('coat', 0, H / 2, -.56, .9, H, .2, { col: 0x9aa4ac }); both(s => K.box('coat', s * .64, H / 2, -.2, .08, H, .5, { col: 0xb4bdc4 })); for (let i = 0; i < 3; i++) K.tube('plain', [[-.2 + i * .2, H - .2, -.6], [-.2 + i * .2, H + .5, -.7], [-.4 + i * .4, H + 1.6, -.4], [-.4 + i * .4, 5.2 - b.y0, 0]], .05, { col: DK });
-    (lv.pods ||= []).push([x, b.y0 + .32, z, f]);
+    if (!b.empty) (lv.pods ||= []).push([x, b.y0 + .32, z, f]);
   },
 
 };
@@ -46,16 +47,17 @@ export const PROPS = {
 /** 牆：踢腳、水平管線、間柱、汙漬。只畫比較大片的 */
 export function wall(K, b, lv) {
   const [x, z, w, d, H] = mid(b), ax = w > d, L = ax ? w : d, T = ax ? d : w, th = lv.level.theme; if (L < 1.6) return; const R = rng(b.x0 * 3.1 + b.z0 * 7.7 + b.y0); K.at(x, b.y0, z, ax ? 0 : PI / 2);
-  const c = { grid: [0x59636c, 0xc9981c, 0x8a7048], arena: [0x3a3f55, 0xff4fa8, 0x40455c], sky: [0xb9c2c9, 0x4aa8e0, 0x8d979f] }[th] || [0x59636c, 0xc9981c, 0x8a7048];
+  const S2 = STYLE[th], c = [S2 ? S2[0] : 0x59636c, 0, 0x8a7048];
   both(s => {
-    const o = s * (T / 2 + .03); if (b.y0 < .1) { K.box('coat', 0, .14, o, L, .28, .06, { col: c[0], k: .8, b: 0 }); if (th !== 'sky') K.quad('decal', 0, .42, o + s * .035, L, .14, D.hazard, { ry: s > 0 ? 0 : PI, k: .7 }); }
+    const o = s * (T / 2 + .03); if (b.y0 < .1) { K.box('coat', 0, .14, o, L, .28, .06, { col: c[0], k: .8, b: 0 }); if (/grid|magma|forge|deep/.test(th)) K.quad('decal', 0, .42, o + s * .035, L, .14, D.hazard, { ry: s > 0 ? 0 : PI, k: .7 }); }
     const n = max(1, round(L / 4)); for (let i = 0; i <= n; i++) K.box('coat', -L / 2 + .12 + (L - .24) * i / n, H / 2, o, .2, H, .1, { col: c[0], b: 0 });
-    if (H > 4) { if (th === 'grid') for (const [y, r, q] of [[H - .7, .13, c[2]], [H - 1.05, .08, 0x59707c], [H - 1.3, .06, 0x8a3a30]]) K.cyl('steel', 0, y, o + s * (r + .05), r, L, { axis: 'x', seg: 8, col: q }); K.box('neon', 0, H * (th === 'grid' ? .6 : .66), o + s * .045, L * .96, .04, .02, { col: th === 'arena' ? (R() < .5 ? 0xff4fa8 : 0x3ad0ff) : th === 'sky' ? 0x8fdcff : 0x2f86b8, k: th === 'arena' ? 1.6 : 1, b: 0 }); }
-    for (let i = 0; i < L / 5; i++) { const p = (R() - .5) * (L - 1.4); if (R() < .5) K.quad('decal', p, H * .5, o + s * .003, 1, min(3, H * .7), D.streak, { ry: s > 0 ? 0 : PI }); else if (H > 3) { K.box('coat', p, 1.6, o + s * .07, .5, .7, .16, { col: 0x6b756c }); K.box('neon', p + .14, 1.8, o + s * .155, .06, .06, .01, { col: LAMP[R() * 3 | 0], k: 1.6, b: 0 }); K.cyl('steel', p, (H + 1.95) / 2, o + s * .06, .025, H - 1.95, { seg: 5 }); } }
+    if (H > 4) { if (/grid|magma|forge|deep/.test(th)) for (const [y, r, q] of [[H - .7, .13, c[2]], [H - 1.05, .08, 0x59707c], [H - 1.3, .06, 0x8a3a30]]) K.cyl('steel', 0, y, o + s * (r + .05), r, L, { axis: 'x', seg: 8, col: q }); K.box('neon', 0, H * (th === 'grid' ? .6 : .66), o + s * .045, L * .96, .04, .02, { col: th === 'arena' && R() < .5 ? 0x3ad0ff : S2 ? S2[1] : 0x2f86b8, k: S2 ? S2[2] : 1, b: 0 }); }
+    if (!/coast|tower|nulla/.test(th)) for (let i = 0; i < L / 5; i++) { const p = (R() - .5) * (L - 1.4); if (R() < .5) K.quad('decal', p, H * .5, o + s * .003, 1, min(3, H * .7), D.streak, { ry: s > 0 ? 0 : PI }); else if (H > 3) { K.box('coat', p, 1.6, o + s * .07, .5, .7, .16, { col: 0x6b756c }); K.box('neon', p + .14, 1.8, o + s * .155, .06, .06, .01, { col: LAMP[R() * 3 | 0], k: 1.6, b: 0 }); K.cyl('steel', p, (H + 1.95) / 2, o + s * .06, .025, H - 1.95, { seg: 5 }); } }
   });
 }
 /** 天花板：橫樑、風管、電纜架 */
 export function ceil(K, b, lv) {
+  if (/tower|coast|nulla/.test(lv.level.theme)) { const w = b.x1 - b.x0, d = b.z1 - b.z0; K.cast = false; K.at((b.x0 + b.x1) / 2, b.y0, (b.z0 + b.z1) / 2); const n = max(1, round(d / 5)); for (let i = 0; i < n; i++) K.box('neon', 0, -.02, -d / 2 + (i + .5) * d / n, w * .92, .03, .08, { col: 0xfff0d8, k: 1.5, b: 0 }); K.cast = true; return; }
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, y = b.y0; K.cast = false; const n = max(1, round(w / 5)); for (let i = 0; i <= n; i++) { K.at(b.x0 + w * i / n, y, cz); K.box('coat', 0, -.16, 0, .24, .32, d, { col: 0x39424a, b: 0 }); }
   if (d > 12) for (const q of [-.28, .3]) { K.at(cx, y, cz + d * q); K.box('steel', 0, -.62, 0, w, .5, .8, { col: 0x7a848c }); for (let i = 0; i < w / 3; i++) K.box('steel', -w / 2 + 1 + i * 3, -.62, 0, .08, .56, .86, { col: 0x59636c, b: 0 }); }
   K.at(cx, y, cz + d * .06); K.box('steel', 0, -.42, 0, w, .05, .5, { col: LT, b: 0 }); for (let i = 0; i < 3; i++) K.cyl('plain', 0, -.36, -.16 + i * .16, .05, w, { axis: 'x', seg: 6, col: [DK, 0x7a2e2a, DK][i] }); K.cast = true;
@@ -74,3 +76,4 @@ export const DRESS = {
     const R = rng(77); for (let i = 0; i < 60; i++) { K.at(-74 + R() * 150, .014, -24 + R() * 48); K.quad('decal', 0, 0, 0, 2 + R() * 3, 2 + R() * 3, D.stain, { rx: -PI / 2, rz: R() * 6 }); }
   },
 };
+Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2);

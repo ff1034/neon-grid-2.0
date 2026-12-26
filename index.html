@@ -35,7 +35,7 @@
   <div class="row"><button data-go="ops">角色</button><button data-go="settings">設定</button><button data-go="help">操作說明</button></div>
 </div></section>
 <section id="story" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>故事模式</h2></header><div id="diffs" class="seg"></div><p id="diffD" class="dim"></p><div id="chaps"></div></div></section>
-<section id="versus" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>小隊對抗</h2></header><p class="dim">4 對 4，先拿 40 次擊倒的一隊獲勝。目前隊友和對手都是機器人，真人連線會在下一階段加入。</p><h3>選擇角色</h3><div id="pick"></div><h3>機器人強度</h3><div id="diffs2" class="seg"></div><button id="goTdm" class="pri">開始</button></div></section>
+<section id="versus" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>小隊對抗</h2></header><p class="dim">4 對 4，先拿 40 次擊倒的一隊獲勝。目前隊友和對手都是機器人，真人連線會在下一階段加入。</p><h3>選擇角色</h3><div id="pick"></div><h3>地圖</h3><div id="maps" class="seg"></div><h3>機器人強度</h3><div id="diffs2" class="seg"></div><button id="goTdm" class="pri">開始</button></div></section>
 <section id="ops" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>角色</h2></header><div id="opsL"></div></div></section>
 <section id="settings" class="scr hide"><div class="card"><header><button class="back" id="setBack">返回</button><h2>設定</h2></header><div id="setL"></div></div></section>
 <section id="help" class="scr hide"><div class="card"><header><button data-go="menu" class="back">返回</button><h2>操作說明</h2></header>
@@ -43,7 +43,9 @@
   <div class="tc"><dl><dt>左半邊</dt><dd>按住任何位置拖曳就能移動，往前推到底會衝刺</dd><dt>右半邊</dt><dd>拖曳轉動視角</dd><dt>射擊</dt><dd>按住準心圖示，按著拖曳可以邊射擊邊轉視角。想自動射擊可在設定打開「自動開火」</dd><dt>技能</dt><dd>亮起時可以使用</dd><dt>煙霧／閃光</dt><dd>按住拖曳看落點，放開丟出。煙霧擋住雙方視線，閃光爆開時別正對著它</dd><dt>矮牆</dt><dd>直接走過去就會翻越</dd><dt>按鍵位置</dt><dd>可在設定裡拖曳成自己順手的配置</dd></dl></div></div></section>
 <section id="pause" class="scr hide"><div class="card sm"><h2>暫停</h2><button id="resume" class="pri">繼續</button><button id="retry">從檢查點重來</button><button data-go="settings">設定</button><button id="quit">回主選單</button></div></section>
 <section id="dead" class="scr hide"><div class="card sm"><h2>倒下了</h2><p id="deadT" class="dim"></p><button id="again" class="pri">從檢查點重來</button><button id="easier">降低難度再試</button></div></section>
+<section id="choice" class="scr hide"><div class="card"><h2 id="choT"></h2><p id="choD"></p><div id="choL"></div></div></section>
 <section id="end" class="scr hide"><div class="card"><h2 id="endT"></h2><p id="endD"></p><dl id="endS"></dl><button id="endA" class="pri"></button><button id="endQ">回主選單</button></div></section>
+<div id="wet"></div>
 <div id="rot"><div>請把手機轉成橫向<small>畫面比較寬，按鍵也不會擠在一起</small></div></div>
 <script type="module" src="./src/main.js"></script>
 </body></html>

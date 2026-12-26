@@ -55,6 +55,10 @@ export function makeMaterials(mobile, aniso) {
   add('floor', 5, 2.4, (u, v, i) => { const e = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, j = step(.988, .996, e), oil = step(.56, .66, L[i] * .6 + Bn[i] * .4), pit = step(.66, .72, Bn[i]); return { h: .4 + F[i] * .03 - j * .4 - pit * .12, c: gray(.30 + (A[i] - .5) * .16 + F[i] * .03 - j * .16 - oil * .10 - pit * .05, [.97, 1, 1]), r: mix(.36 + A[i] * .25, .16, oil) + pit * .3 }; }, { env: 1.1 });
   // 烤漆（車身、配電箱）
   add('paint', 3, 1, (u, v, i) => ({ h: A[i] * .06, c: gray(.86 - step(.6, .8, Bn[i]) * .12), r: .2 + A[i] * .16 + step(.62, .75, Bn[i]) * .3, m: .35 }), { metalMap: true, env: 1.4 });
+  // 乾淨的材質：沙灘、拋光地磚、白色牆板（研究站、總部、格網用）
+  add('sand', 6, 2.6, (u, v, i) => { const w = Math.sin((v * 22 + (A[i] - .5) * 5 + (L[i] - .5) * 6) * Math.PI * 2) * .5 + .5; return { h: w * .22 + G[i] * .14 + A[i] * .3, c: gray(.80 + w * .06 + (A[i] - .5) * .12 + (F[i] - .5) * .06, [1, .985, .95]), r: .93 }; });
+  add('tile', 4, 1.6, (u, v, i) => { const gx = Math.abs((u * 2) % 1 - .5) * 2, gy = Math.abs((v * 2) % 1 - .5) * 2, j = step(.982, .994, Math.max(gx, gy)), id = ((u * 2 | 0) + (v * 2 | 0) * 2) * .012, ve = 1 - step(.0, .02, Math.abs(A[i] * .6 + L[i] * .4 - .5)); return { h: .5 - j * .4, c: gray(.54 + id - j * .26 - ve * .07 + (Bn[i] - .5) * .05, [1, 1, 1]), r: .26 + Bn[i] * .16 + j * .5 }; }, { env: 1.2 });
+  add('white', 4, 1.4, (u, v, i) => { const gx = Math.abs((u * 2) % 1 - .5) * 2, gy = Math.abs(v % 1 - .5) * 2, j = Math.max(step(.988, .996, gx), step(.992, .998, gy)); return { h: .5 - j * .4 + G[i] * .03, c: gray(.72 - j * .3 + (L[i] - .5) * .08, [1, 1, 1]), r: .46 + G[i] * .08 }; });
   // 木板
   add('wood', 2, 4, (u, v, i, x, y) => { const pl = v * 8, j = step(.93, .98, Math.abs(pl % 1 - .5) * 2), id = Math.sin((pl | 0) * 91.7) * .5 + .5, gr = A[((y * 5) % N) * N + (x >> 2)] * .6 + G[i] * .2; return { h: .5 - j * .5 + gr * .2, c: [cl(.34 + id * .09 - gr * .14 - j * .2), cl(.23 + id * .06 - gr * .1 - j * .14), cl(.15 + id * .04 - gr * .06 - j * .1)], r: .74 - gr * .1 }; });
   const flat = (o, tile = 1) => ({ mat: new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), tile });
