@@ -1,0 +1,5 @@
+// 測試頁的拼圖工具（只給開發用）：把幾個視角畫成一張 1920 寬的圖，傳到本機收圖程式
+export async function mk(name, L, port = 8899) {
+  const c = document.createElement('canvas'), R = Math.ceil(L.length / 2); c.width = 1920; c.height = R * 540; const x = c.getContext('2d'), info = []; L.forEach((p, i) => { const [t, q] = Array.isArray(p) && typeof p[0] === 'string' ? p : [Array.isArray(p) ? p.join() : g.tour.pts[p][0], p]; v(Array.isArray(q) ? [...q] : q); x.drawImage(g.R.domElement, (i % 2) * 960, (i >> 1) * 540, 960, 540); x.fillStyle = 'rgba(0,0,0,.6)'; x.font = '700 22px sans-serif'; const s = (typeof p === 'number' ? p + 1 + ' ' : '') + t; x.fillRect((i % 2) * 960, (i >> 1) * 540, x.measureText(s).width + 20, 34); x.fillStyle = '#fff'; x.fillText(s, (i % 2) * 960 + 10, (i >> 1) * 540 + 25); info.push(g.R.info.render.triangles / 1000 | 0); });
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .88)); await fetch(`http://127.0.0.1:${port}/${name}.jpg`, { method: 'POST', body: b, mode: 'no-cors' }); return JSON.stringify([info, errs]);
+}
