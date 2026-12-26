@@ -7,10 +7,10 @@ export const both = f => { for (const s of [1, -1]) f(s); }, rng = s => { s = (a
 const ROOMS = [['a', -76, -7, -46, 7, 5], ['b', -46, -24, -16, 24, 8], ['c', -16, -40, 14, 40, 13], ['d', 14, -26, 40, 26, 9], ['e', 40, -30, 78, 30, 17], ['f', 78, -13, 104, 13, 5.4]];
 const roomAt = (x, z) => ROOMS.find(r => x > r[1] && x < r[3] && z > r[2] && z < r[4]);
 /** 地上的一張貼花；a：轉向，-90° 時面向東走的人可以正著讀 */
-const fl = (K, x, z, w, d, uv, o = {}) => { K.at(x, o.y ?? .016, z); K.quad(o.mat || 'decal', 0, 0, 0, w, d, uv, { rx: -H2, rz: o.a || 0, k: o.k || 1, col: o.col }); };
+export const fl = (K, x, z, w, d, uv, o = {}) => { K.at(x, o.y ?? .016, z); K.quad(o.mat || 'decal', 0, 0, 0, w, d, uv, { rx: -H2, rz: o.a || 0, k: o.k || 1, col: o.col }); };
 const part = (uv, a, b) => [uv[0] + (uv[2] - uv[0]) * a, uv[1], uv[0] + (uv[2] - uv[0]) * b, uv[3]];
 /** 桁架：上下弦加斜撐。a、b 是上弦兩端（相對原點） */
-function truss(K, a, b, h, col, w = .12) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), n = max(2, round(A.distanceTo(B) / (h * 1.5))), P = t => A.clone().lerp(B, t).toArray(), Q = t => { const p = P(t); p[1] -= h; return p; }; K.bar('coat', a, b, w, { col }); K.bar('coat', Q(0), Q(1), w, { col }); for (let i = 0; i < n; i++) { K.bar('coat', P(i / n), Q((i + .5) / n), w * .55, { col }); K.bar('coat', Q((i + .5) / n), P((i + 1) / n), w * .55, { col }); } }
+export function truss(K, a, b, h, col, w = .12) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), n = max(2, round(A.distanceTo(B) / (h * 1.5))), P = t => A.clone().lerp(B, t).toArray(), Q = t => { const p = P(t); p[1] -= h; return p; }; K.bar('coat', a, b, w, { col }); K.bar('coat', Q(0), Q(1), w, { col }); for (let i = 0; i < n; i++) { K.bar('coat', P(i / n), Q((i + .5) / n), w * .55, { col }); K.bar('coat', Q((i + .5) / n), P((i + 1) / n), w * .55, { col }); } }
 /** 黃黑警示條：照長度重複，不會被拉長 */
 export function haz(K, x, y, z, L, h, o = {}) { const n = max(1, round(L / (h * 5))), c = cos(o.ry || 0); for (let i = 0; i < n; i++) K.quad('decal', x + (-L / 2 + (i + .5) * L / n) * c, y, z, L / n, h, D.hazard, o); }
 /** 瓷絕緣子串：y 往上 */

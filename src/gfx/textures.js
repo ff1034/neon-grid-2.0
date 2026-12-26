@@ -58,6 +58,10 @@ export function makeMaterials(mobile, aniso) {
   add('plain', 1.6, 1.4, (u, v, i) => ({ h: G[i] * .16 + A[i] * .1, c: gray(.92 + (A[i] - .5) * .2 - step(.5, .85, L[i]) * .14), r: .62 + G[i] * .2 }));
   // 倉庫環氧樹脂地坪：伸縮縫、輪胎痕、油漬
   add('floor', 5, 2.4, (u, v, i) => { const e = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, j = step(.988, .996, e), oil = step(.56, .66, L[i] * .6 + Bn[i] * .4), pit = step(.66, .72, Bn[i]); return { h: .4 + F[i] * .03 - j * .4 - pit * .12, c: gray(.30 + (A[i] - .5) * .16 + F[i] * .03 - j * .16 - oil * .10 - pit * .05, [.97, 1, 1]), r: mix(.36 + A[i] * .25, .16, oil) + pit * .3 }; }, { env: 1.1 });
+  // 競技場：深色拋光拼板，接縫細、刮痕淡
+  add('stage', 4, 1.2, (u, v, i, x, y) => { const gx = Math.abs((u * 2) % 1 - .5) * 2, gy = Math.abs((v * 2) % 1 - .5) * 2, j = step(.984, .994, Math.max(gx, gy)), scr = step(.95, .985, A[((y * 7 + x) % N) * N + (x * 3 % N)]), sm2 = step(.52, .7, L[i] * .6 + Bn[i] * .4); return { h: .5 - j * .5 + G[i] * .02, c: gray(.105 + (A[i] - .5) * .035 - j * .07 + scr * .03, [.94, .96, 1.1]), r: .24 + sm2 * .16 + scr * .2 + j * .4 }; }, { env: 1, nofine: 1 });
+  // 後台：刷白的空心磚
+  add('block', 3.2, 1.7, (u, v, i) => { const ry = v * 16, row = ry | 0, bx = u * 8 + (row % 2) * .5, fx = Math.abs(bx % 1 - .5) * 2, fy = Math.abs(ry % 1 - .5) * 2, m = Math.max(step(.94, .985, fx), step(.88, .96, fy)), sc = step(.66, .72, A[i] * .5 + Bn[i] * .5); return { h: (1 - m) * .5 + G[i] * .16 - sc * .1, c: gray(.52 + (A[i] - .5) * .09 - m * .1 - sc * .12, [1, .99, .95]), r: .62 + G[i] * .16 }; });
   // 烤漆（車身、配電箱）
   add('paint', 3, 1, (u, v, i) => ({ h: A[i] * .06, c: gray(.86 - step(.6, .8, Bn[i]) * .12), r: .2 + A[i] * .16 + step(.62, .75, Bn[i]) * .3, m: .35 }), { metalMap: true, env: 1.4 });
   // 乾淨的材質：沙灘、拋光地磚、白色牆板（研究站、總部、格網用）

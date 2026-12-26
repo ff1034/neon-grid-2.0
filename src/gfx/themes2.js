@@ -27,13 +27,6 @@ export const lava = (lv, y) => plane(lv, y, 260, 'vec2 q=w.xz*.16;float a1=n(q+v
 export const sea = (lv, y, deep = 0) => plane(lv, y, 620, 'float e=n(w.xz*.35+t*.22)*.6+n(w.xz*.9-t*.3)*.3+n(w.xz*2.3+t*.4)*.1;vec3 v=normalize(cameraPosition-w);float fr=pow(1.-max(v.y,0.),3.);c=mix(vec3(.02,.30,.40),vec3(.10,.62,.66),e);c=mix(c,vec3(.62,.84,.95),fr*.75);c+=vec3(1.)*smoothstep(.70,.80,e)*.55;');
 const clouds = (lv, y, op) => plane(lv, y, 620, `float k=n(w.xz*.022+t*.02)*.55+n(w.xz*.06-t*.015)*.3+n(w.xz*.17)*.15;a=smoothstep(.30,.62,k)*${op.toFixed(2)};c=mix(vec3(.60,.68,.80),vec3(1.05,1.,.96),smoothstep(.35,.75,k));`, {}, { t: 1, o: 1 });
 
-/** 觀眾：一排排會跳的人和螢光棒 */
-function crowd(lv, rows) {
-  const L = []; for (const [x0, x1, y, z, f] of rows) for (let x = x0; x < x1; x += lv.mobile ? 1.9 : .78) if (random() < .86) L.push([x + random() * .3, y, z + random() * .5, f]);
-  const body = new THREE.CapsuleGeometry(.2, .55, 2, 6).translate(0, .75, 0), head = new THREE.SphereGeometry(.13, 6, 5).translate(0, 1.38, 0), B = [body, head].map(g => g.toNonIndexed()), n = B[0].attributes.position.count + B[1].attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0; for (const g of B) { P.set(g.attributes.position.array, o); N.set(g.attributes.normal.array, o); o += g.attributes.position.array.length; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-  const hop = m => { m.onBeforeCompile = s => { s.uniforms.t = lv.tmr; s.vertexShader = 'uniform float t;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=pow(abs(sin(t*3.4+instanceMatrix[3].x*1.7+instanceMatrix[3].z)),2.)*.24;'); }; return m; }, im = new THREE.InstancedMesh(g, hop(new THREE.MeshLambertMaterial({ color: 0xffffff })), L.length), st = new THREE.InstancedMesh(new THREE.BoxGeometry(.05, .42, .05).translate(.28, 1.55, 0), hop(new THREE.MeshBasicMaterial({ color: 0xffffff })), L.length), M = new THREE.Matrix4(), C = new THREE.Color(), pal = [0x3a3448, 0x2a3044, 0x463040, 0x5a4a48, 0x30343a, 0x6a5a70], neo = [0xff4fa8, 0x3ad0ff, 0xffd23a, 0x8aff9a, 0xb06bff];
-  L.forEach(([x, y, z, f], i) => { M.makeRotationY(f > 0 ? 0 : PI).setPosition(x, y, z); im.setMatrixAt(i, M); im.setColorAt(i, C.set(pal[random() * 6 | 0])); if (random() < .55) M.scale(new THREE.Vector3(0, 0, 0)); st.setMatrixAt(i, M); st.setColorAt(i, C.set(neo[random() * 5 | 0]).multiplyScalar(1.9)); }); im.frustumCulled = st.frustumCulled = false; lv.g.add(im, st);
-}
 /** 投影面板：掃描線加閃爍 */
 function holo(lv, x, y, z, w, h, c, ry = 0) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: ADD, uniforms: { t: lv.tmr, c: { value: HDR(c, 1.3) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;uniform vec3 c;varying vec2 u;float h(float n){return fract(sin(n*91.7)*43758.5);}void main(){vec2 e=min(u,1.-u);float b=smoothstep(.02,.0,min(e.x,e.y)),l=.5+.5*sin(u.y*220.+t*6.),g=step(.55,h(floor(u.x*24.)+floor(t*2.)))*step(u.y,.15+.55*h(floor(u.x*24.)+7.*floor(t*2.)))*step(.12,u.x)*step(u.x,.88)*step(.1,u.y);gl_FragColor=vec4(c*(b*1.2+.10+l*.05+g*.35),1.);}' })); m.position.set(x, y, z); m.rotation.y = ry; lv.g.add(m); return m; }
 /** 一塊浮空平台底下的桁架與推進器 */
@@ -77,16 +70,6 @@ export const PROPS2 = {
 };
 
 export const DRESS2 = {
-  arena(K, lv) {
-    const rows = []; for (const s of [1, -1]) for (let i = 0; i < 6; i++) rows.push([-35, 35, 5 + i * 1.5, s * (31.4 + i * 3), -s]); crowd(lv, rows);
-    for (const s of [1, -1]) { K.at(0, 0, s * 29.7, s > 0 ? PI : 0); K.box('neon', 0, 4.9, 0, 71, .12, .06, { col: s > 0 ? 0xff4fa8 : 0x3ad0ff, k: 2.2, b: 0 }); for (let i = 0; i < 9; i++) { K.box('coat', -32 + i * 8, 2.5, .02, 6.6, 3.2, .08, { col: 0x2b2f42 }); K.box('neon', -32 + i * 8, 2.5, .07, 6, .08, .02, { col: i % 2 ? 0xff4fa8 : 0x3ad0ff, k: 1.4, b: 0 }); } }
-    K.at(0, .015, 0); K.geo('neon', new THREE.RingGeometry(16, 16.2, 72).rotateX(-PI / 2), 0, 0, 0, { col: 0xb06bff, k: 1.6 }); K.geo('neon', new THREE.RingGeometry(22.8, 22.9, 72).rotateX(-PI / 2), 0, 0, 0, { col: 0x3ad0ff, k: 1.2 }); both(s => K.box('neon', s * 33, 0, 0, .1, .01, 56, { col: s > 0 ? 0xff4fa8 : 0x3ad0ff, k: 1.6, b: 0 }));
-    // 吊掛的四面大螢幕與燈架
-    for (let k = 0; k < 4; k++) { const a = k * PI / 2; holo(lv, sin(a) * 6.2, 13, cos(a) * 6.2, 11, 5.4, k % 2 ? 0xff4fa8 : 0x3ad0ff, a); } K.at(0, 13, 0); K.box('coat', 0, 3, 0, 12.6, .4, 12.6, { col: DK }); K.box('coat', 0, -3, 0, 12.6, .4, 12.6, { col: DK }); K.cyl('steel', 0, 5, 0, .3, 4); for (const z of [-20, -10, 10, 20]) { K.at(0, 17.6, z); for (const y of [0, .7]) K.box('steel', 0, y, 0, 70, .1, .1, { col: LT, b: 0 }); for (let i = 0; i < 24; i++) K.box('steel', -34 + i * 3, .35, 0, .06, .8, .06, { col: LT, b: 0, rz: i % 2 ? .9 : -.9 }); }
-    // 掃動的光束
-    const gm = new THREE.ConeGeometry(2.6, 17, 20, 1, true).translate(0, -8.5, 0); for (let i = 0; i < (lv.mobile ? 4 : 10); i++) { const m = new THREE.Mesh(gm, new THREE.MeshBasicMaterial({ color: [0xff4fa8, 0x3ad0ff, 0xb06bff][i % 3], transparent: true, opacity: .06, blending: ADD, depthWrite: false, side: 2, fog: false })); m.position.set(-30 + (i % 5) * 15, 17.4, i < 5 ? -20 : 20); lv.g.add(m); lv.anim.push(t => m.rotation.set(sin(t * .7 + i) * .5, 0, cos(t * .5 + i * 1.7) * .5)); }
-    K.at(84, .015, 0); K.geo('coat', new THREE.RingGeometry(12, 12.3, 48).rotateX(-PI / 2), 6, 0, 0, { col: YE });
-  },
   sky(K, lv) {
     clouds(lv, -15, .95); clouds(lv, -24, 1); for (const b of lv.level.boxes) if (b.slab) under(K, b);
     // 遠方的其他浮島

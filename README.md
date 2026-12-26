@@ -59,7 +59,7 @@ node tools/playtest.mjs ch05 normal 3
 ```
 第 2 章以後用這兩個：前者檢查位置走不走得到，後者自動通關 3 次。
 
-快速看場景（不用打關）：開 `http://localhost:8820/?tour=2`，數字是章節。左右鍵換定點、WASD 飛行、H 隱藏按鈕；手機左半邊拖曳移動、右半邊轉視角。
+快速看場景（不用打關）：開 `http://localhost:8820/?tour=3`，數字是章節。左右鍵換定點、WASD 飛行、H 隱藏按鈕；手機左半邊拖曳移動、右半邊轉視角。
 
 ```bash
 node tools/fuzz-movement.mjs
