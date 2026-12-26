@@ -15,7 +15,7 @@ const STAGE = [null, { color: 0x858c92, metalness: .72, roughness: .56 }, { colo
 export function addPart(lv, kinds, n, fn, o = {}) { (lv.parts ||= []).push({ kinds: [].concat(kinds), n, fn, c: !!o.c, stage: o.stage || 0, live: o.live !== false }); }
 const _e = new THREE.Euler(), _m = new THREE.Matrix4();
 /** 固定的零件：用道具當下的局部座標擺 */
-export function put(K, lv, kinds, x, y, z, o = {}) { const M = K.m.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')).setPosition(x, y, z)); addPart(lv, kinds, 1, (i, t, m) => { m.copy(M); }, { ...o, live: false }); }
+export function put(K, lv, kinds, x, y, z, o = {}) { const M = K.m.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')).setPosition(x, y, z)); if (o.s) M.multiply(new THREE.Matrix4().makeScale(o.s, o.s, o.s)); addPart(lv, kinds, 1, (i, t, m) => { m.copy(M); }, { ...o, live: false }); }
 
 /* ---------- 拆件：依照骨頭的權重把模型切成六塊，斷面補上接頭 ---------- */
 async function bake() {

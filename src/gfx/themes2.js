@@ -10,7 +10,6 @@ const HDR = (c, k) => new THREE.Color(c).multiplyScalar(k), ADD = THREE.Additive
 export const LOOKS2 = {
   arena: { closed: true, fog: 0x241a3a, dens: .008, sky: [0x07060f, 0x120c20, 0x120c20], hemi: [0xb9a8ff, 0x4a2a4c, 2.2], sun: [0xfff0ff, 2.3], sunDir: [6, 60, 4], exposure: 1.15 },
   magma: { closed: true, fog: 0x3a1a10, dens: .0095, sky: [0x0c0403, 0x1c0a06, 0x4a1a0a], cloud: [0x5a2010, .5], hemi: [0xffc09a, 0xff5a20, 1.7], sun: [0xffd2a8, 1.6], sunDir: [12, 50, -9], exposure: 1.15 },
-  forge: { closed: true, fog: 0x2c1712, dens: .0105, sky: [0x100605, 0x1c0c08, 0x1c0c08], hemi: [0xffc8a6, 0x7a3a22, 2], sun: [0xffdcb8, 1.7], sunDir: [8, 50, 10], exposure: 1.15 },
   coast: { noCity: true, fog: 0xbfe2ee, dens: .0036, sky: [0x1f6fc4, 0x79bfe8, 0xe8f6f8], cloud: [0xffffff, .6], disc: 1, hemi: [0xdff2ff, 0xc9b894, 1.9], sun: [0xfff2d6, 3.6], sunDir: [26, 42, 20], exposure: .88, lit: 1 },
   deep: { closed: true, fog: 0x04131a, dens: .026, sky: [0x01060a, 0x020a10, 0x020a10], hemi: [0x5aa0b8, 0x0c2028, .85], sun: [0x9fe0ff, .45], sunDir: [5, 50, 8], exposure: 1.2 },
   rail: { fog: 0x2a2f48, dens: .0055, sky: [0x101a34, 0x3a3f66, 0x8a5a5a], hemi: [0xa9b6e8, 0x5a4648, 2.5], sun: [0xffc8a0, 2.4], sunDir: [-20, 34, 30], exposure: 1.2 },
@@ -73,7 +72,6 @@ export const DRESS2 = {
     lava(lv, -4.2); for (const b of lv.level.boxes) if (b.slab) { const [x, z, w, d] = mid(b); K.at(x, b.y0, z); for (const sx of [1, -1]) for (const sz of [1, -1]) if (w > 5 && d > 5) K.box('concrete', sx * (w / 2 - 1), -2.5, sz * (d / 2 - 1), 1.4, 5, 1.4, { col: 0x59483e, b: 0 }); both(s => { K.box('coat', 0, b.y1 - b.y0 - .1, s * d / 2, w, .24, .1, { col: YE, k: .8, b: 0 }); K.box('coat', s * w / 2, b.y1 - b.y0 - .1, 0, .1, .24, d, { col: YE, k: .8, b: 0 }); }); }
     embers(lv, 1);
   },
-  forge(K, lv) { embers(lv, .6); K.at(0, 0, 0); for (const [x, z, r] of lv.level.rings || []) { K.at(x, .02, z); K.geo('neon', new THREE.RingGeometry(r, r + .16, 64).rotateX(-PI / 2), 0, 0, 0, { col: 0xff7a2a, k: 1.4 }); } },
   coast(K, lv) {
     sea(lv, -.75); for (const b of lv.level.boxes) if (b.sand) { const [x, z, w, d] = mid(b), g = new THREE.CylinderGeometry(1, 1.12, 1.6, 40, 1); g.scale(w * .56, 1, d * .56); K.at(x, -.9, z); K.geo('sand', g, 0, 0, 0, { col: 0xf0dcae }); }
     const R = rng(4); for (let i = 0; i < 6; i++) { const a = i * 1.1 + .4, r = 150 + R() * 80; K.at(cos(a) * r, -4, sin(a) * r); const g = new THREE.SphereGeometry(1, 14, 8).scale(20 + R() * 18, 8 + R() * 14, 16); K.geo('plain', g, 0, 0, 0, { col: 0x5f9a72 }); }

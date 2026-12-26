@@ -5,6 +5,7 @@ import { PROPS2, DRESS2, STYLE } from './themes2.js';
 import { gridWall, gridCeil, dressGrid } from './grid.js';
 import { arenaWall, arenaCeil, dressArena } from './arena.js';
 import { dressSky } from './sky.js';
+import { forgeWall, forgeCeil, dressForge } from './forge.js';
 import { magmaCeil, dressMagma } from './magma.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, YE = 0xc9981c, DK = 0x22262b, GR = 0x4a5259, LT = 0x9aa3ab;
 const mid = b => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0, b.y1 - b.y0];
@@ -50,7 +51,7 @@ export const PROPS = {
 
 /** 牆：踢腳、水平管線、間柱、汙漬。只畫比較大片的 */
 export function wall(K, b, lv) {
-  if (lv.level.theme === 'grid') return gridWall(K, b, lv); if (lv.level.theme === 'arena') return arenaWall(K, b, lv);
+  if (lv.level.theme === 'grid') return gridWall(K, b, lv); if (lv.level.theme === 'arena') return arenaWall(K, b, lv); if (lv.level.theme === 'forge') return forgeWall(K, b, lv);
   const [x, z, w, d, H] = mid(b), ax = w > d, L = ax ? w : d, T = ax ? d : w, th = lv.level.theme; if (L < 1.6) return; const R = rng(b.x0 * 3.1 + b.z0 * 7.7 + b.y0); K.at(x, b.y0, z, ax ? 0 : PI / 2);
   const S2 = STYLE[th], c = [S2 ? S2[0] : 0x59636c, 0, 0x8a7048];
   both(s => {
@@ -62,7 +63,7 @@ export function wall(K, b, lv) {
 }
 /** 天花板：橫樑、風管、電纜架 */
 export function ceil(K, b, lv) {
-  if (lv.level.theme === 'grid') return gridCeil(K, b, lv); if (lv.level.theme === 'arena') return arenaCeil(K, b, lv); if (lv.level.theme === 'magma') return magmaCeil(K, b, lv);
+  if (lv.level.theme === 'grid') return gridCeil(K, b, lv); if (lv.level.theme === 'arena') return arenaCeil(K, b, lv); if (lv.level.theme === 'magma') return magmaCeil(K, b, lv); if (lv.level.theme === 'forge') return forgeCeil(K, b, lv);
   if (/tower|coast|nulla/.test(lv.level.theme)) { const w = b.x1 - b.x0, d = b.z1 - b.z0; K.cast = false; K.at((b.x0 + b.x1) / 2, b.y0, (b.z0 + b.z1) / 2); const n = max(1, round(d / 5)); for (let i = 0; i < n; i++) K.box('neon', 0, -.02, -d / 2 + (i + .5) * d / n, w * .92, .03, .08, { col: 0xfff0d8, k: 1.5, b: 0 }); K.cast = true; return; }
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, y = b.y0; K.cast = false; const n = max(1, round(w / 5)); for (let i = 0; i <= n; i++) { K.at(b.x0 + w * i / n, y, cz); K.box('coat', 0, -.16, 0, .24, .32, d, { col: 0x39424a, b: 0 }); }
   if (d > 12) for (const q of [-.28, .3]) { K.at(cx, y, cz + d * q); K.box('steel', 0, -.62, 0, w, .5, .8, { col: 0x7a848c }); for (let i = 0; i < w / 3; i++) K.box('steel', -w / 2 + 1 + i * 3, -.62, 0, .08, .56, .86, { col: 0x59636c, b: 0 }); }
@@ -71,4 +72,4 @@ export function ceil(K, b, lv) {
 
 /** 各主題額外的東西 */
 export const DRESS = {};
-DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena; DRESS.sky = dressSky; DRESS.magma = dressMagma;
+DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena; DRESS.sky = dressSky; DRESS.magma = dressMagma; DRESS.forge = dressForge;
