@@ -119,8 +119,9 @@ export class Nav {
     this.w = Math.floor((x1 - x0) / size); this.h = Math.floor((z1 - z0) / size); this.x0 = x0; this.z0 = z0;
     this.cells = new Array(this.w * this.h); this.nodes = [];
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
-      const x = x0 + (i + .5) * size, z = z0 + (j + .5) * size, ys = new Set(T.base < 0 ? [] : [0]);
+      const x = x0 + (i + .5) * size, z = z0 + (j + .5) * size, ys = new Set(T.base < -5 ? [] : [T.base]);
       for (const b of T.near(x, z)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) ys.add(b.y1);
+      if (T.base < 0 && T.near(x, z).some(b => b.y0 < T.base && b.y1 > T.base && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1)) ys.delete(T.base);   // 埋在樓板裡的不算
       for (const s of T.ramps) if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) ys.add(rampH(s, x, z));
       const list = []; for (const y of ys) if (!T.blocked(x, y + .01, z, .45, 1.8, .38) && T.ground(x, z, y, .3, .05) <= y + .02) {   // 被地台蓋住的地面不算
         const n = { id: this.nodes.length, x, y, z, i, j, comp: 0 }; this.nodes.push(n); list.push(n); }

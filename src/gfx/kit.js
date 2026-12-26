@@ -1,5 +1,6 @@
 // 場景零件工具：把倒角方塊、圓柱、管線、貼花直接累積到少數幾個大網格裡（依區域切開，畫面外的不畫）
 import * as THREE from 'three';
+import { atlas2 } from './atlas2.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = new THREE.Color(), nm = new THREE.Matrix3(), p = V(), n = V();
 export const ZONES = [-34, -3, 46];
 
@@ -18,6 +19,8 @@ export class Kit {
   constructor(mats, hi, zones) { this.M = mats; this.hi = hi; this.b = {}; this.m = new THREE.Matrix4(); this.l = new THREE.Matrix4(); this.w = new THREE.Matrix4(); this.e = new THREE.Euler(); this.q = new THREE.Quaternion(); this.cast = true; this.z = 0; this.Z = zones || ZONES; }
   /** 接下來的零件都以這裡為原點 */
   at(x, y, z, ry = 0) { this.m.makeRotationY(ry).setPosition(x, y, z); this.z = this.Z.findIndex(v => x < v); if (this.z < 0) this.z = this.Z.length; return this; }
+  /** 改用世界座標（原點歸零），只指定分區 */
+  zone(x) { this.at(x, 0, 0); this.m.identity(); return this; }
   bat(mat) { mat = this.alias?.[mat] || mat; const k = mat + this.z + (this.cast ? 'c' : ''); return this.b[k] ||= { mat, cast: this.cast, p: [], n: [], u: [], c: [], i: [] }; }
   put(mat, G, x, y, z, o = {}) {
     const B = this.bat(mat), k = B.p.length / 3, t = this.M[mat].tile || 1, { P, N, I } = G; this.l.makeRotationFromEuler(this.e.set(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z); this.w.multiplyMatrices(this.m, this.l); nm.setFromMatrix4(this.w); C.set(o.col ?? 0xffffff); if (o.k) C.multiplyScalar(o.k); const neon = mat === 'neon';
@@ -30,14 +33,14 @@ export class Kit {
   cyl(mat, x, y, z, r, h, o = {}) { const s = o.seg || (this.hi ? 14 : 8), k = `c${r}|${o.rt ?? r}|${h}|${s}|${o.open}`; let G = boxCache.get(k); if (!G) boxCache.set(k, G = raw(new THREE.CylinderGeometry(o.rt ?? r, r, h, s, 1, !!o.open))); if (o.axis === 'x') o = { ...o, rz: Math.PI / 2 }; else if (o.axis === 'z') o = { ...o, rx: Math.PI / 2 }; return this.put(mat, G, x, y, z, o); }
   ball(mat, x, y, z, r, o = {}) { const k = 's' + r.toFixed(2) + (o.seg || ''); let G = boxCache.get(k); if (!G) boxCache.set(k, G = raw(new THREE.SphereGeometry(r, o.seg || (this.hi ? 10 : 6), this.hi ? 7 : 4))); return this.put(mat, G, x, y, z, o); }
   geo(mat, g, x = 0, y = 0, z = 0, o = {}) { return this.put(mat, raw(g), x, y, z, o); }
-  ring(mat, x, y, z, R, r, o = {}) { return this.put(mat, raw(new THREE.TorusGeometry(R, r, this.hi ? 8 : 5, this.hi ? 40 : 20)), x, y, z, { rx: Math.PI / 2, ...o }); }
+  ring(mat, x, y, z, R, r, o = {}) { return this.put(mat, raw(new THREE.TorusGeometry(R, r, this.hi ? r < .04 ? 5 : 8 : 4, this.hi ? R < .2 ? 12 : R < .5 ? 18 : R < 1 ? 28 : 44 : R < .5 ? 10 : 20)), x, y, z, { rx: Math.PI / 2, ...o }); }
   /** 兩點之間的一根桿子 */
   bar(mat, a, b, w, o = {}) { const A = V(...a), B = V(...b), d = B.clone().sub(A), L = d.length(), m = A.add(B).multiplyScalar(.5); this.e.setFromQuaternion(this.q.setFromUnitVectors(V(0, 0, 1), d.normalize())); const r = { rx: this.e.x, ry: this.e.y, rz: this.e.z }; return this.put(mat, bevelBox(w, o.h || w, L, 0), m.x, m.y, m.z, { ...o, ...r }); }
   tube(mat, pts, r, o = {}) { return this.put(mat, raw(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => V(...q))), o.n || (this.hi ? 16 : 8), r, this.hi ? 7 : 4)), 0, 0, 0, o); }
   /** 一張面。uv: [u0, v0, u1, v1]；預設朝 +z，用 ry / rx 轉 */
   quad(mat, x, y, z, w, h, uv, o = {}) { const B = this.bat(mat), k = B.p.length / 3; this.l.makeRotationFromEuler(this.e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')).setPosition(x, y, z); this.w.multiplyMatrices(this.m, this.l); nm.setFromMatrix4(this.w); n.set(0, 0, 1).applyMatrix3(nm); C.set(o.col ?? 0xffffff); const c = o.raw || [C.r * (o.k || 1), C.g * (o.k || 1), C.b * (o.k || 1)]; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { p.set((i - .5) * w, (j - .5) * h, 0).applyMatrix4(this.w); B.p.push(p.x, p.y, p.z); B.n.push(n.x, n.y, n.z); B.u.push(uv[0] + (uv[2] - uv[0]) * i, uv[1] + (uv[3] - uv[1]) * j); B.c.push(...c); } B.i.push(k, k + 1, k + 2, k, k + 2, k + 3); return this; }
   build(group) {
-    let tris = 0; for (const k in this.b) { const B = this.b[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setIndex(B.i); const m = new THREE.Mesh(g, this.M[B.mat].mat); m.name = 'kit ' + k; const flat = /neon|room|decal|glow/.test(B.mat); m.castShadow = B.cast && !flat; m.receiveShadow = !/neon|room|glow/.test(B.mat); if (B.mat === 'decal') m.renderOrder = 1; if (B.mat === 'glow') m.renderOrder = 2; group.add(m); tris += B.i.length / 3; } this.b = {}; boxCache.clear(); return tris;
+    let tris = 0; for (const k in this.b) { const B = this.b[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setIndex(B.i); const m = new THREE.Mesh(g, this.M[B.mat].mat); m.name = 'kit ' + k; const flat = /neon|room|decal|glow|lit|puddle/.test(B.mat); m.castShadow = B.cast && !flat; m.receiveShadow = !/neon|room|glow|lit/.test(B.mat); if (B.mat === 'decal' || B.mat === 'puddle') m.renderOrder = 1; if (B.mat === 'glow') m.renderOrder = 2; group.add(m); tris += B.i.length / 3; } this.b = {}; boxCache.clear(); return tris;
   }
 }
 
@@ -66,7 +69,7 @@ export function decalAtlas() {
   HS.forEach(([t, col], i) => cell('h' + i, 1024, 1024 + i * 85, 512, 84, (w, h) => { g.fillStyle = '#0b0e14'; g.fillRect(0, 0, w, h); g.fillStyle = col + '24'; g.fillRect(0, 0, w, h); g.font = `900 52px "Chakra Petch",${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = col; g.shadowBlur = 9; g.fillStyle = i === 5 ? col : '#eef2f4'; g.fillText(t, w / 2, h / 2 + 3, w - 24); }));
   // 地面霓虹倒影用的漸層（白色，顏色由頂點決定）
   cell('refl', 1536, 1024, 128, 512, (w, h) => { const im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = Math.abs((x + .5) / w - .5) * 2, v = y / h, s = Math.pow(1 - u, 1.4) * Math.pow(v, 1.6) * Math.min(1, (1 - v) * 5) * (.75 + .25 * Math.sin(y * .55 + Math.sin(x * .2) * 2)); im.data.set([255, 255, 255, 255 * s], (y * w + x) * 4); } g.putImageData(im, 1536, 1024); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  atlas2(g, cell, wear, R, F); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** 窗內房間：用視線算出牆、地板、天花板的位置，走動時看得到景深（不是一張平的圖） */
 export const roomMat = () => new THREE.ShaderMaterial({ vertexColors: true, uniforms: { fogC: { value: new THREE.Color() }, dens: { value: 0 } }, vertexShader: 'varying vec2 u;varying vec3 c,n,p;void main(){u=uv;c=color;n=normal;p=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',

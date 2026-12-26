@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { DECAL as D } from './kit.js';
 import { PROPS2, DRESS2, STYLE } from './themes2.js';
+import { gridWall, gridCeil, dressGrid } from './grid.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, YE = 0xc9981c, DK = 0x22262b, GR = 0x4a5259, LT = 0x9aa3ab;
 const mid = b => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0, b.y1 - b.y0];
 const rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -46,6 +47,7 @@ export const PROPS = {
 
 /** 牆：踢腳、水平管線、間柱、汙漬。只畫比較大片的 */
 export function wall(K, b, lv) {
+  if (lv.level.theme === 'grid') return gridWall(K, b, lv);
   const [x, z, w, d, H] = mid(b), ax = w > d, L = ax ? w : d, T = ax ? d : w, th = lv.level.theme; if (L < 1.6) return; const R = rng(b.x0 * 3.1 + b.z0 * 7.7 + b.y0); K.at(x, b.y0, z, ax ? 0 : PI / 2);
   const S2 = STYLE[th], c = [S2 ? S2[0] : 0x59636c, 0, 0x8a7048];
   both(s => {
@@ -57,6 +59,7 @@ export function wall(K, b, lv) {
 }
 /** 天花板：橫樑、風管、電纜架 */
 export function ceil(K, b, lv) {
+  if (lv.level.theme === 'grid') return gridCeil(K, b, lv);
   if (/tower|coast|nulla/.test(lv.level.theme)) { const w = b.x1 - b.x0, d = b.z1 - b.z0; K.cast = false; K.at((b.x0 + b.x1) / 2, b.y0, (b.z0 + b.z1) / 2); const n = max(1, round(d / 5)); for (let i = 0; i < n; i++) K.box('neon', 0, -.02, -d / 2 + (i + .5) * d / n, w * .92, .03, .08, { col: 0xfff0d8, k: 1.5, b: 0 }); K.cast = true; return; }
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, y = b.y0; K.cast = false; const n = max(1, round(w / 5)); for (let i = 0; i <= n; i++) { K.at(b.x0 + w * i / n, y, cz); K.box('coat', 0, -.16, 0, .24, .32, d, { col: 0x39424a, b: 0 }); }
   if (d > 12) for (const q of [-.28, .3]) { K.at(cx, y, cz + d * q); K.box('steel', 0, -.62, 0, w, .5, .8, { col: 0x7a848c }); for (let i = 0; i < w / 3; i++) K.box('steel', -w / 2 + 1 + i * 3, -.62, 0, .08, .56, .86, { col: 0x59636c, b: 0 }); }
@@ -64,16 +67,5 @@ export function ceil(K, b, lv) {
 }
 
 /** 各主題額外的東西 */
-export const DRESS = {
-  grid(K, lv) {
-    // 軌道：導引梁、枕座、月台警示線、兩端隧道口
-    for (const x of [-1.6, 1.6]) { K.at(x, 0, 0); K.box('steel', 0, .12, 0, .5, .24, 80, { col: 0x7b858d, b: 0 }); K.box('neon', 0, .25, 0, .08, .02, 80, { col: 0x3aa8e0, k: 1.2, b: 0 }); } for (let i = 0; i < 40; i++) { K.at(0, 0, -39 + i * 2); K.box('coat', 0, .05, 0, 5, .1, .4, { col: 0x33393f, b: 0 }); }
-    for (const x of [-4.7, 4.7]) { K.at(x, .02, 0); for (let i = 0; i < 20; i++) K.quad('decal', 0, 0, -38 + i * 4, 4, .5, D.hazard, { rx: -PI / 2, rz: PI / 2 }); } for (const s of [1, -1]) { K.at(0, 0, s * 39.6, s > 0 ? PI : 0); K.box('plain', 0, 2.4, 0, 7.6, 4.8, .04, { col: 0x020304, b: 0 }); K.box('coat', 0, 4.95, .1, 8.4, .4, .3, { col: YE }); both(q => K.box('coat', q * 4, 2.4, .1, .4, 4.8, .3, { col: YE })); }
-    // 電弧柱：每道電弧兩端的電極
-    for (const h of lv.level.hazards) if (h.kind === 'arc') { const X = h.x1 - h.x0 > h.z1 - h.z0, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; for (const s of [0, 1]) { K.at(X ? (s ? h.x1 : h.x0) : cx, 0, X ? cz : (s ? h.z1 : h.z0)); K.box('coat', 0, 1.8, 0, .5, 3.6, .5, { col: YE, k: .75 }); for (const y of [.8, 1.7, 2.7]) { K.ring('steel', 0, y, 0, .34, .05, { col: 0xc07a3a }); K.ring('neon', 0, y + .1, 0, .3, .02, { col: 0x8fe0ff, k: 1.6 }); } } K.at(cx, .02, cz); const L = X ? h.x1 - h.x0 : h.z1 - h.z0; for (let i = 0; i < L / 2; i++) { const p = -L / 2 + 1 + i * 2; K.quad('decal', X ? p : 0, 0, X ? 0 : p, 2, .9, D.hazard, { rx: -PI / 2, rz: X ? 0 : PI / 2 }); } }
-    // 反應爐大廳的地面環與檢修走道標線、樓層地坪
-    K.at(60, .02, 0); for (const r of [6.5, 11, 20]) K.geo('coat', new THREE.RingGeometry(r, r + .18, 64).rotateX(-PI / 2), 0, 0, 0, { col: YE }); K.at(91, .015, 0); K.box('panel', 0, 0, 0, 26, .02, 26, { col: 0xe8f0f4, b: 0 }); both(s => K.box('neon', 0, .02, s * 2.2, 26, .02, .06, { col: 0x9fe8ff, k: 1.4, b: 0 }));
-    const R = rng(77); for (let i = 0; i < 60; i++) { K.at(-74 + R() * 150, .014, -24 + R() * 48); K.quad('decal', 0, 0, 0, 2 + R() * 3, 2 + R() * 3, D.stain, { rx: -PI / 2, rz: R() * 6 }); }
-  },
-};
-Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2);
+export const DRESS = {};
+DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2);

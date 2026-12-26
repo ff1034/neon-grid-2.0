@@ -15,6 +15,7 @@ import { SFX, audioUnlock, prepare } from './gfx/audio.js';
 import { initGadgets, updateGadgets, clearGadgets, preview, bang, dashStart, dashMe, dashFeel } from './gfx/gadgets.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
+import { makeTour } from './tour.js';
 import { initMech, buildMech, clearMech, updateMech, mechPoint, makeRig, DroneView } from './gfx/mech.js';
 import ch01 from './levels/ch01.js';
 import ch02 from './levels/ch02.js';
@@ -124,7 +125,7 @@ function assist(dt) {
 let lamp = null; function torch(on) { if (!lamp) { lamp = new THREE.SpotLight(0xe8f4ff, 0, 42, .42, .55, 1.3); lamp.castShadow = false; scene.add(lamp, lamp.target); } lamp.intensity = on ? 170 : 0; if (!on) return; cam.getWorldDirection(ld); lamp.position.copy(cam.position).addScaledVector(ld, .2); lamp.position.y -= .22; lamp.target.position.copy(cam.position).addScaledVector(ld, 10); }
 
 /* ---------- 主迴圈 ---------- */
-const clock = new THREE.Clock(), q0 = new THREE.Quaternion(); let menuT = 0;
+let tour = null; const clock = new THREE.Clock(), q0 = new THREE.Quaternion(); let menuT = 0;
 function frame(dt) {
   dt = Math.min(dt, .05); const run = W && (state === 'play' || state === 'end') && !paused;
   if (run) {
@@ -138,7 +139,7 @@ function frame(dt) {
     for (const f of [...W.walls, ...W.zones]) if (!fields.has(f)) { let m; const c = f.team === 1 ? 0x57b8ff : 0xff7a4a; if (f.r) { m = new THREE.Mesh(new THREE.CylinderGeometry(f.r, f.r, 1.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x5affa0, transparent: true, opacity: .16, side: 2, depthWrite: false, blending: 2 })); m.position.set(f.x, f.y + .6, f.z); } else { m = new THREE.Mesh(new THREE.BoxGeometry(f.x1 - f.x0, f.y1 - f.y0, f.z1 - f.z0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .26, depthWrite: false, side: 2 })); m.position.set((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (f.z0 + f.z1) / 2); } scene.add(m); fields.set(f, m); } for (const [f, m] of fields) if (f.t <= 0) { scene.remove(m); fields.delete(f); }
     preview(W, me.alive && me.nades[inp.nade] > 0 ? inp.nade : null); updateGadgets(dt, W, cam, S); footsteps(); vm.hold = !!inp.nade; vm.update(dt, me, w, inp.last); hud.update(dt, W, cam, S); if (W.mode === 'tdm' && !me.alive) hud.toast(`${Math.max(0, Math.ceil(me.respawn - me.downT))} 秒後重生`, .5);
     if (state === 'play' && W.mode === 'story' && !me.alive && (deadT += dt) > 1.5) { state = 'dead'; inp.on = false; document.exitPointerLock?.(); $('#deadT').textContent = `會從「${W.S.title}」重新開始。`; $('#easier').classList.toggle('hide', S.diff === 'story'); show('dead'); }
-  } else if (view && !W) { menuT += dt; const a = menuT * .03; const m = view.level.menu || [10, 2.3, 17, 24, 5.5, -4]; cam.position.set(m[0] + Math.sin(a) * (m[6] ?? 6), m[1] + Math.sin(a * 2) * .6, m[2] - 3 + Math.cos(a) * 3); cam.lookAt(m[3], m[4], m[5]); if (cam.fov !== 60) { cam.fov = 60; cam.updateProjectionMatrix(); } camY = cam.position.y; }
+  } else if (tour) tour.frame(dt); else if (view && !W) { menuT += dt; const a = menuT * .03; const m = view.level.menu || [10, 2.3, 17, 24, 5.5, -4]; cam.position.set(m[0] + Math.sin(a) * (m[6] ?? 6), m[1] + Math.sin(a * 2) * .6, m[2] - 3 + Math.cos(a) * 3); cam.lookAt(m[3], m[4], m[5]); if (cam.fov !== 60) { cam.fov = 60; cam.updateProjectionMatrix(); } camY = cam.position.y; }
   SFX.listen(cam.position, cam.getWorldDirection(ld), INSIDE(cam.position), p => W ? !W.T.los(cam.position, { x: p.x, y: p.y + (p.y < 1 ? 1.2 : 0), z: p.z }) : false, state === 'play' && !paused);
   shake = Math.max(0, shake - dt * 3); updateFX(paused ? 0 : dt); if (view) view.update(paused ? 0 : dt, cam.position, INSIDE(cam.position));
   // 震動只在畫的時候加，畫完復原，不影響瞄準
@@ -166,6 +167,6 @@ let from = 'menu'; $$('[data-go]').forEach(b => b.onclick = () => { audioUnlock(
 $('#goTdm').onclick = () => begin({ level: ARENAS.find(a => a.id === S.map) || ch01, mode: 'tdm', diff: S.diff, op: S.op }); $('#resume').onclick = () => pause(false); $('#retry').onclick = () => retry(); $('#quit').onclick = $('#endQ').onclick = () => toMenu(); $('#again').onclick = () => retry(); $('#easier').onclick = () => retry(true); $('#bPause').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pause(true); }); for (const n of ['selectstart', 'contextmenu', 'dragstart']) document.addEventListener(n, e => e.preventDefault());
 
 (async () => {
-  const names = ['anims', 'seven', ...GUN_FILES, ...GUN_FILES.map(n => n + '_low')], b = $('#loadB'); let n = 0; const got = await Promise.all(names.map(async k => { const g = await need([k]); b.style.width = ++n / names.length * 88 + '%'; return g; })); if (got.some(g => !g)) { $('#loadT').textContent = '模型載入失敗，請重新整理'; return; } vm = new ViewModel(got.slice(1)); initGadgets(scene, vm); hud.onSay = () => SFX.comm(); prepare(); $('#loadT').textContent = '準備霓都'; await wait(30); await setLevel(ch01); view.power(true); b.style.width = '100%'; apply(); R.compile(scene, cam); toMenu(); need(FOE_FILES); if (!TEST) R.setAnimationLoop(() => frame(clock.getDelta())); else R.setAnimationLoop(() => { if (!window.__stop) frame(clock.getDelta()); }); window.__ready = true;
+  const names = ['anims', 'seven', ...GUN_FILES, ...GUN_FILES.map(n => n + '_low')], b = $('#loadB'); let n = 0; const got = await Promise.all(names.map(async k => { const g = await need([k]); b.style.width = ++n / names.length * 88 + '%'; return g; })); if (got.some(g => !g)) { $('#loadT').textContent = '模型載入失敗，請重新整理'; return; } vm = new ViewModel(got.slice(1)); initGadgets(scene, vm); hud.onSay = () => SFX.comm(); prepare(); $('#loadT').textContent = '準備霓都'; await wait(30); const tl = CHAPTERS.find(c => c.no === +Q.get('tour') && c.mission); await setLevel(tl || ch01); view.power(true); b.style.width = '100%'; apply(); R.compile(scene, cam); if (tl) { show(null); state = 'tour'; buildMech(tl, view, true); tour = makeTour({ L: tl, cam, inp, buildMech, updateMech, touch: MOBILE }); } else toMenu(); need(FOE_FILES); if (!TEST) R.setAnimationLoop(() => frame(clock.getDelta())); else R.setAnimationLoop(() => { if (!window.__stop) frame(clock.getDelta()); }); window.__ready = true;
 })();
-window.__NG2 = { get W() { return W; }, get state() { return state; }, get view() { return view; }, get paused() { return paused; }, S, inp, cam, R, SFX, PLAY, comp: () => comp, vm: () => vm, scene, hud, views, frame, story, begin, toMenu, ch01, World, tick(n = 60) { for (let i = 0; i < n; i++) frame(1 / 60); } };
+window.__NG2 = { get tour() { return tour; }, get W() { return W; }, get state() { return state; }, get view() { return view; }, get paused() { return paused; }, S, inp, cam, R, SFX, PLAY, comp: () => comp, vm: () => vm, scene, hud, views, frame, story, begin, toMenu, ch01, World, tick(n = 60) { for (let i = 0; i < n; i++) frame(1 / 60); } };

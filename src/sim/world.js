@@ -168,7 +168,7 @@ export class World {
     if (a.calm) { a.vel.x = a.vel.z = 0; move(a, this.T, 0, 0, false, dt); return; }
     let mx = 0, mz = 0, face = null; I.think -= dt; I.pathT -= dt; I.sideT -= dt; I.cover -= dt; I.dash -= dt; I.rest -= dt;
     // 被閃到：看不見、不能開火，抱著頭亂晃
-    if (a.blind > 0) { I.vis = false; I.target = null; I.seeT = 0; I.burst = 0; I.aim = 0; I.hide = null; a.dash = null; const w = this.time * 1.7 + a.id * 2; a.yaw = wrap(a.yaw + Math.sin(w * 1.3) * 1.8 * dt); a.pitch += (-.35 - a.pitch) * Math.min(1, dt * 5); const x = Math.sin(w) * a.speed * .28, z = Math.cos(w * .8) * a.speed * .28; if (a.fly) return this.flyMove(a, x, z, dt); const edge = (a.pos.y > 1 || this.T.base < 0) && a.pos.y - this.T.ground(a.pos.x + x * .3, a.pos.z + z * .3, a.pos.y) > .9; move(a, this.T, edge ? 0 : x, edge ? 0 : z, false, dt); return; }
+    if (a.blind > 0) { I.vis = false; I.target = null; I.seeT = 0; I.burst = 0; I.aim = 0; I.hide = null; a.dash = null; const w = this.time * 1.7 + a.id * 2; a.yaw = wrap(a.yaw + Math.sin(w * 1.3) * 1.8 * dt); a.pitch += (-.35 - a.pitch) * Math.min(1, dt * 5); const x = Math.sin(w) * a.speed * .28, z = Math.cos(w * .8) * a.speed * .28; if (a.fly) return this.flyMove(a, x, z, dt); const edge = (a.pos.y > 1 || this.T.base < -5) && a.pos.y - this.T.ground(a.pos.x + x * .3, a.pos.z + z * .3, a.pos.y) > .9; move(a, this.T, edge ? 0 : x, edge ? 0 : z, false, dt); return; }
     if (I.think <= 0) {
       I.think = rnd(.14, .24); let best = null, bs = 1e9; const f = aimDir(a.yaw, 0);
       for (const t of this.actors) { if (t.team === a.team || !t.alive || t.calm) continue; const d = dist2(t.pos, a.pos); if (d > (a.ally ? 30 : 62)) continue; const front = ((t.pos.x - a.pos.x) * f.x + (t.pos.z - a.pos.z) * f.z) / (d || 1);
@@ -212,7 +212,7 @@ export class World {
     if (a.anchored) mx = mz = 0; const L = Math.hypot(mx, mz), k = L > 1 ? 1 / L : 1; let wx = mx * k * a.speed, wz = mz * k * a.speed; if (a.fly) return this.flyMove(a, wx, wz, dt);
     if (a.dash) { wx = a.vel.x = a.dash.x * 38; wz = a.vel.z = a.dash.z * 38; if ((a.dash.t -= dt) <= 0) { a.dash = null; a.vel.x = a.vel.z = 0; } }
     // 不要自己走下高台
-    else if ((I.vis && a.pos.y > 1 || this.T.base < 0) && L > .1 && a.pos.y - this.T.ground(a.pos.x + wx / a.speed * .8, a.pos.z + wz / a.speed * .8, a.pos.y) > .9) { wx = wz = 0; I.sideT = 0; }
+    else if ((I.vis && a.pos.y > 1 || this.T.base < -5) && L > .1 && a.pos.y - this.T.ground(a.pos.x + wx / a.speed * .8, a.pos.z + wz / a.speed * .8, a.pos.y) > .9) { wx = wz = 0; I.sideT = 0; }
     move(a, this.T, wx, wz, false, dt);
     if (a.bumped && L > .3) { I.stuck = (I.stuck || 0) + dt; if (I.stuck > .5) { I.stuck = 0; I.path = []; I.pathT = 0; I.side = -I.side; } } else I.stuck = 0;
   }
@@ -220,11 +220,11 @@ export class World {
   flyMove(a, wx, wz, dt) {
     const p = a.pos, v = a.vel, T = this.T, k = Math.min(1, dt * 4), ok = (x, z) => !T.blocked(x, p.y + .75, z, 0, .95, .38); v.x += (wx - v.x) * k; v.z += (wz - v.z) * k; a.bumped = false;
     if (ok(p.x + v.x * dt, p.z)) p.x += v.x * dt; else { v.x *= -.3; a.bumped = true; } if (ok(p.x, p.z + v.z * dt)) p.z += v.z * dt; else { v.z *= -.3; a.bumped = true; }
-    const g = T.ground(p.x, p.z, p.y + .2); if (g > T.base - 1 && (T.base >= 0 || g > T.base + 1)) a.gy = g; p.y += (a.gy + 1.25 + Math.sin(this.time * 2.3 + a.id * 1.7) * .22 - p.y) * Math.min(1, dt * 3); a.onGround = true;
+    const g = T.ground(p.x, p.z, p.y + .2); if (g > T.base - 1 && (T.base >= -5 || g > T.base + 1)) a.gy = g; p.y += (a.gy + 1.25 + Math.sin(this.time * 2.3 + a.id * 1.7) * .22 - p.y) * Math.min(1, dt * 3); a.onGround = true;
     if (a.bumped) { a.ai.side = -a.ai.side; a.ai.sideT = .6; }
   }
   /** 被護送的人：跟著你走，不參戰也不會受傷 */
-  follow(a, dt) { a.ai.pathT -= dt; const m = this.me, d = dist2(m.pos, a.pos), i = this.actors.filter(b => b.civ).indexOf(a), keep = 2.6 + i * 1.3; let x = 0, z = 0; if (d > 30 && m.onGround) this.toMe(a); else if (d > keep) { const g = this.walkTo(a, m.pos, dt); x = g.x; z = g.z; } const L = Math.hypot(x, z), sp = a.speed * (d > 9 ? 1.25 : 1); if (L > .1) a.yaw = wrap(a.yaw + clamp(wrap(Math.atan2(-x, -z) - a.yaw), -6 * dt, 6 * dt)); const ed = this.T.base < 0 && L && a.pos.y - this.T.ground(a.pos.x + x / L * .6, a.pos.z + z / L * .6, a.pos.y) > .9; if (ed) I0(a, this); move(a, this.T, L && !ed ? x / L * sp : 0, L && !ed ? z / L * sp : 0, false, dt); }
+  follow(a, dt) { a.ai.pathT -= dt; const m = this.me, d = dist2(m.pos, a.pos), i = this.actors.filter(b => b.civ).indexOf(a), keep = 2.6 + i * 1.3; let x = 0, z = 0; if (d > 30 && m.onGround) this.toMe(a); else if (d > keep) { const g = this.walkTo(a, m.pos, dt); x = g.x; z = g.z; } const L = Math.hypot(x, z), sp = a.speed * (d > 9 ? 1.25 : 1); if (L > .1) a.yaw = wrap(a.yaw + clamp(wrap(Math.atan2(-x, -z) - a.yaw), -6 * dt, 6 * dt)); const ed = this.T.base < -5 && L && a.pos.y - this.T.ground(a.pos.x + x / L * .6, a.pos.z + z / L * .6, a.pos.y) > .9; if (ed) I0(a, this); move(a, this.T, L && !ed ? x / L * sp : 0, L && !ed ? z / L * sp : 0, false, dt); }
   addCiv(p) { const a = this.addFoe('worker', [p[0], p[1], p[2], 0]); a.team = 1; a.civ = a.calm = true; return a; }
   /** 平台移動，站在上面的人一起走 */
   tickMovers() {
@@ -318,9 +318,9 @@ export class World {
     for (const a of this.actors.slice()) {
       this.timers(a, dt); if (a.ai && a.alive) this.think(a, dt); else if (!a.alive && !a.onGround) move(a, this.T, 0, 0, false, dt);
       if (a.ai && a.op && a.alive && a.abT <= 0 && a.ai.vis && Math.random() < dt * .25) this.ability(a);
-      if (a.zapT > 0) a.zapT -= dt; if (a.onGround && a.alive && this.T.base < 0 && (a.safeT = (a.safeT || 0) - dt) <= 0) { a.safeT = .35; if (this.T.ground(a.pos.x, a.pos.z, a.pos.y, .3, 1.2) > this.T.base + 1 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => a.pos.y - this.T.ground(a.pos.x + x, a.pos.z + z, a.pos.y) < 1)) a.safe = [a.pos.x, a.pos.y, a.pos.z]; }
+      if (a.zapT > 0) a.zapT -= dt; if (a.onGround && a.alive && this.T.base < -5 && (a.safeT = (a.safeT || 0) - dt) <= 0) { a.safeT = .35; if (this.T.ground(a.pos.x, a.pos.z, a.pos.y, .3, 1.2) > this.T.base + 1 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => a.pos.y - this.T.ground(a.pos.x + x, a.pos.z + z, a.pos.y) < 1)) a.safe = [a.pos.x, a.pos.y, a.pos.z]; }
       // 掉出平台：玩家扣血後拉回剛才站的地方，敵人直接出局
-      if (a.isMe && this.water > a.pos.y + .5) { const k = this.water > a.pos.y + 1.55; a.airT = k ? (a.airT || 0) + dt : 0; if (a.airT > 5) { a.airT = 4.4; this.damage(a, 9, null); } } if (a.pos.y < (this.level.fall ?? (this.T.base < 0 ? -14 : -10))) { if (a.civ) this.toMe(a); else if (a.isMe || a.ally) { Object.assign(a.pos, { x: a.safe[0], y: a.safe[1] + .05, z: a.safe[2] }); a.vel.x = a.vel.y = a.vel.z = 0; a.dash = a.mantle = null; if (a.alive && a.isMe) { this.emit('fell', a); a.sh = 0; a.hp = Math.max(1, a.hp - 30); a.hitT = 0; } } else if (a.alive) this.damage(a, 9999, null); }
+      if (a.isMe && this.water > a.pos.y + .5) { const k = this.water > a.pos.y + 1.55; a.airT = k ? (a.airT || 0) + dt : 0; if (a.airT > 5) { a.airT = 4.4; this.damage(a, 9, null); } } if (a.pos.y < (this.level.fall ?? (this.T.base < -5 ? -14 : -10))) { if (a.civ) this.toMe(a); else if (a.isMe || a.ally) { Object.assign(a.pos, { x: a.safe[0], y: a.safe[1] + .05, z: a.safe[2] }); a.vel.x = a.vel.y = a.vel.z = 0; a.dash = a.mantle = null; if (a.alive && a.isMe) { this.emit('fell', a); a.sh = 0; a.hp = Math.max(1, a.hp - 30); a.hitT = 0; } } else if (a.alive) this.damage(a, 9999, null); }
       if (!a.alive && a.ally && a.downT > 8) this.revive(a, [this.me.pos.x, this.me.pos.y, this.me.pos.z, this.me.yaw]);
       if (!a.alive && a.foe && a.downT > 6) this.remove(a);
       if (!a.alive && this.mode === 'tdm' && a.downT > a.respawn) this.revive(a, this.spawnFor(a));

@@ -1,0 +1,17 @@
+// 快速看場景：網址加 ?tour=2 就能不打怪、直接在第 2 章各個定點之間切換，也可以自由飛行
+import * as THREE from 'three';
+import { Terrain, clamp } from './sim/geo.js';
+export function makeTour({ L, cam, inp, buildMech, updateMech, touch }) {
+  const pts = L.tour || L.mission.map((s, i) => [s.title, s.cp]).filter(p => p[1]).map(([t, c]) => [t, c[0], c[1] + 1.62, c[2], c[0] - Math.sin(c[3]) * 9, c[1] + 1.9, c[2] - Math.cos(c[3]) * 9]), T = new Terrain(L);
+  const W = { me: { pos: cam.position }, level: L, T, cut: new Set(), rings: [], S: null, st: null, water: -99, wind: { k: 0 }, actors: [], hazard: h => { if (h.from >= 6) return { live: false, dead: true }; const g = h.kind === 'train' ? 9 : h.gap, C = h.on + g, t = (time + (h.ph || 0)) % C; return { live: t < h.on, warn: t > C - (h.warn ?? .6), t: Math.min(t, h.on) }; } };
+  let time = 0, n = 0, auto = 0; const e = new THREE.Euler(0, 0, 0, 'YXZ'), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const bar = document.createElement('div'); bar.id = 'tour'; bar.innerHTML = `<div class="tt"></div><div class="tb"><button data-a="-1" aria-label="上一個">◀</button><button data-a="play">自動播放</button><button data-a="1" aria-label="下一個">▶</button><button data-a="hide">隱藏</button><button data-a="exit">離開</button></div><small>${touch ? '左半邊拖曳移動，右半邊拖曳轉視角' : '左右鍵切換定點，點一下畫面後用滑鼠看四周，WASD 飛行，空白鍵／C 上升下降，Shift 加速'}</small>`; document.body.append(bar);
+  const go = k => { n = (k + pts.length) % pts.length; const [t, x, y, z, a, b, c] = pts[n]; cam.position.set(x, y, z); m.lookAt(cam.position, v.set(a, b, c), cam.up); e.setFromRotationMatrix(m); inp.i.yaw = e.y; inp.i.pitch = e.x; bar.querySelector('.tt').textContent = `第 ${L.no} 章　${n + 1}／${pts.length}　${t}`; };
+  const act = a => { if (a === 'exit') location.href = location.pathname; else if (a === 'hide') { bar.classList.add('off'); } else if (a === 'play') { auto = auto ? 0 : 6; bar.querySelector('[data-a=play]').classList.toggle('on', !!auto); } else { auto = auto ? 6 : 0; go(n + +a); } };
+  bar.addEventListener('click', ev => { const a = ev.target.dataset?.a; if (a) act(a); }); addEventListener('keydown', ev => { if (ev.code === 'ArrowRight' || ev.code === 'ArrowLeft') act(ev.code === 'ArrowRight' ? 1 : -1); else if (/^Digit[1-9]$/.test(ev.code)) go(+ev.code[5] - 1); else if (ev.code === 'KeyH') bar.classList.toggle('off'); }); document.querySelector('#view').addEventListener('pointerup', () => bar.classList.remove('off')); document.querySelector('#pad').addEventListener('pointerup', () => bar.classList.remove('off'));
+  document.body.classList.add('playing'); inp.on = true; go(0);
+  return { go, W, bar, pts, frame(dt) {
+    time += dt; const i = inp.poll({ slow: 1, dyaw: 0, dpitch: 0, auto: false }, 1), k = inp.k, ax = touch ? i.mx : (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0), az = touch ? i.mz : (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0), up = (k.has('Space') ? 1 : 0) - (k.has('KeyC') ? 1 : 0), sp = (k.has('ShiftLeft') || i.sprint ? 14 : 6) * dt;
+    if (ax || az || up) { auto = 0; bar.querySelector('[data-a=play]').classList.remove('on'); } if (auto && (auto -= dt) <= 0) { auto = 6; go(n + 1); } if (auto) i.yaw += dt * .035;
+    cam.rotation.set(i.pitch, i.yaw, 0); v.set(ax, 0, -az).applyEuler(cam.rotation).multiplyScalar(sp); cam.position.add(v); cam.position.y += up * sp; const b = L.bounds; cam.position.x = clamp(cam.position.x, b[0], b[2]); cam.position.z = clamp(cam.position.z, b[1] - 26, b[3] + 26); if (cam.fov !== 74) { cam.fov = 74; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); updateMech(dt, W, cam); } };
+}
