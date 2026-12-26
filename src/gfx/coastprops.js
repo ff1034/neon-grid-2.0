@@ -54,7 +54,7 @@ export const COAST_PROPS = {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const a = i * 1.257 + j * .6, q = r * .5, yy = y0 + .75 + j * 1.05; K.cyl('steel', cos(a) * q, yy, sin(a) * q, .17, .5, { seg: 12, col: 0x8a969e }); K.cyl('neon', cos(a) * q, yy, sin(a) * q, .175, .22, { seg: 12, col: (i + j) % 4 ? 0x5ad0ff : 0xffb070, k: 1.3 }); K.bar('steel', [cos(a) * q, yy + .25, sin(a) * q], [cos(a) * q * .3, yy + .42, sin(a) * q * .3], .03, { col: GR }); } K.cyl('steel', 0, H / 2, 0, .14, H - .9, { seg: 14, col: 0x59656e }); for (let i = 0; i < 6; i++) { const a = i * PI / 3; K.tube('plain', [[cos(a) * r * .8, H, sin(a) * r * .8], [cos(a) * r * .9, H + .6, sin(a) * r * .9], [cos(a) * r * .5, 6 - b.y0, sin(a) * r * .5]], .06, { n: 8, col: i % 2 ? DK : 0x2a5a78 }); } }
     if (k === 'fish') { // 掛名「淨化主機」：管子接到地板就斷了
       for (const s of [1, -1]) { K.tube('paint', [[0, H - .2, s * .9], [0, H + .5, s * .9], [0, H + .55, s * 2.15], [0, H - .4, s * 2.25], [0, .9, s * 2.25]], .13, { n: 22, col: s > 0 ? TE : CO }); K.cyl('steel', 0, .86, s * 2.25, .19, .09, { seg: 14, col: LT }); K.cyl('plain', 0, .81, s * 2.25, .1, .02, { seg: 12, col: 0x0c0e10 }); K.ring('steel', 0, 1.7, s * 2.25, .2, .025, { col: 0xc83a28 }); } K.at(X, 0, Z, -H2); K.box('coat', 0, .98, r + .06, 1.5, .5, .05, { col: WH }); both(s => K.box('steel', s * .5, .7, r + .02, .05, .5, .06, { col: GR })); dec(K, 'fake', 0, .98, r + .09, 1.44, .45); }
-    if (k === 'jelly') { K.at(X, 0, Z, 0); K.box('wood', 0, .2, r + .3, 3, .06, .42, { col: WD }); both(s => K.box('steel', s * 1.2, .1, r + .3, .06, .2, .36, { col: GR })); }
+
   },
   /** 涼亭式的白色小屋：n 是門牌 */
   pavil(K, b, lv) {

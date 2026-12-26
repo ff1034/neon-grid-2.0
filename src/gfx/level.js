@@ -24,6 +24,7 @@ import { FORGE_PROPS } from './forgeprops.js';
 import { coastAtlas } from './coastfx.js';
 import { COAST_AIR, COAST_LOOK } from './coast.js';
 import { COAST_PROPS } from './coastprops.js';
+import { prepass } from './coastplus.js';
 import { rampH } from '../sim/geo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -70,7 +71,7 @@ export class LevelView {
     }
     for (const r of level.ramps) { PR.ramp(K, r); if (r.m === 'metal') continue; const B = bat(M[r.m] ? r.m : 'concrete'), t = B.t, c = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z]) => V(x, rampH(r, x, z), z)), up = V(0, 0, 0).crossVectors(c[3].clone().sub(c[0]), c[1].clone().sub(c[0])).normalize(); B.quad(c[0], c[3], c[2], c[1], up, WHITE, [c[0], c[3], c[2], c[1]].flatMap(p => [p.x / t, p.z / t])); for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4], a0 = V(a.x, r.y0, a.z), b0 = V(b.x, r.y0, b.z); if (a.y - r.y0 < .01 && b.y - r.y0 < .01) continue; const n = V(0, 0, 0).crossVectors(V(0, 1, 0), b.clone().sub(a).setY(0)).normalize(), h = q => Math.hypot(q.x, q.z) / t; B.quad(b0, a0, a, b, n.negate(), WHITE, [h(b0), 0, h(a0), 0, h(a), a.y / t, h(b), b.y / t], [.55, .55, 1, 1]); } }
     for (const k in batches) { const m = batches[k].mesh(); m.name = k; if (/asphalt|paving|floor|ceil|tile|sand|terrazzo|epoxy|stage|sdeck|plate|gravel|rib/.test(k)) m.castShadow = false; this.g.add(m); }
-    for (const b of level.boxes) if (b.panel) this.cabinet(b); if (th) TH.DRESS[th](K, this); else { PR.warehouse(K, this); PR.outside(K, this); PR.street(K, this); } this.signs(); this.lamps(renderer); this.lights(); if (this.L.rain) this.rain(); if (!th) this.steam(); if (!this.L.closed && !this.L.noCity) this.traffic(); this.tris = K.build(this.g); this.environment(renderer);
+    for (const b of level.boxes) if (b.panel) this.cabinet(b); if (th) TH.DRESS[th](K, this); else { PR.warehouse(K, this); PR.outside(K, this); PR.street(K, this); } this.signs(); this.lamps(renderer); this.lights(); if (this.L.rain) this.rain(); if (!th) this.steam(); if (!this.L.closed && !this.L.noCity) this.traffic(); this.tris = K.build(this.g); if (th === 'coast') prepass(this); this.environment(renderer);
   }
   /** 欄杆：立柱加三道橫桿，看得穿 */
   rail(B, b) {
