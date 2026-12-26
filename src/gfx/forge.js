@@ -9,6 +9,7 @@ import { put } from './bodyparts.js';
 import { panelbox } from './magmaprops.js';
 import { FK, pools, puffs, runner } from './forgefx.js';
 import { lit, dec, flange } from './forgeprops.js';
+import { boards, floorBits, bay, PBOX, BARREL } from './forgedetail.js';
 const { PI, abs, floor, max, min, round, sin, cos, hypot } = Math, H2 = PI / 2, YE = 0xd0951c, DK = 0x22262b, GR = 0x59636c, LT = 0x9aa3ab, ST = 0x4c545c, TE = 0x3f7480, RU = 0x7a4630, CU = 0xb8763a, SI = 0x8b99a0;
 const both = f => { for (const s of [1, -1]) f(s); }, ry = s => s > 0 ? 0 : PI, rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 
@@ -26,7 +27,7 @@ const STY = { way: { low: 0x5a6468, up: 0x8a9496, col: 0x4a5256, line: 0xffd8a0,
 const roomAt = (x, z) => ROOMS.find(r => x > r.x0 && x < r.x1 && abs(z) < r.w);
 
 /* ---------- 牆 ---------- */
-export function forgeWall(K, b) {
+export function forgeWall(K, b, lv) {
   const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, ax = b.x1 - b.x0 > b.z1 - b.z0, T = ax ? b.z1 - b.z0 : b.x1 - b.x0; K.cast = false;
   both(s => {
     const px = ax ? x : b.x0 - .2, qx = ax ? x : s > 0 ? b.x1 + .2 : px, qz = ax ? (s > 0 ? b.z1 + .2 : b.z0 - .2) : z, R = roomAt(qx, ax ? qz : max(-5, min(5, z))); if (!R) return; const S = STY[R.k];
@@ -46,7 +47,7 @@ export function forgeWall(K, b) {
     // 每跨一件小東西
     const Q = rng(b.x0 * 3.1 + b.z0 * 7.7 + s); for (let i = 0; i < n; i++) { const p = -L / 2 + (i + .5) * w, q = Q(); K.quad('decal', p, H * .55, .085, w * .7, H * .5, D.streak, { k: .8 }); if (R.k === 'core') { if (i % 2) { K.box('coat', p, 6.4, .14, 3.6, 2.1, .22, { col: DK, b: .03 }); K.box('neon', p, 6.4, .2, 3.3, 1.8, .06, { col: 0xc8380c, k: .8, b: 0 }); for (let j = 0; j < 9; j++) K.box('coat', p, 5.6 + j * .2, .28, 3.4, .13, .07, { col: 0x5a4e48, rx: .5, b: 0 }); } else { K.box('steel', p, 6.4, .3, 2.4, 1.6, .5, { col: 0x7a7068, b: .05 }); for (let j = 0; j < 7; j++) K.box('plain', p - .9 + j * .3, 6.4, .56, .1, 1.3, .02, { col: DK, b: 0 }); K.cyl('steel', p, 8.9, .34, .3, 3.6, { seg: 16, col: 0x7a7068 }); } }
       else if (R.k === 'cast') { K.box('coat', p, 4.1, .1, w - 1, 1.5, .1, { col: DK, b: .02 }); for (let j = 0; j < 6; j++) K.box('steel', p, 3.5 + j * .24, .18, w - 1.2, .16, .04, { col: 0x7a6a5c, rx: .55, b: 0 }); }
-      else if (q < .5) { K.box('paint', p, 1.35, .24, .56, .8, .24, { col: 0x8a9494, b: .03 }); K.quad('mlit', p, 1.4, .365, .46, .46, MK.panel, { k: .85 }); both(e => K.cyl('steel', p + e * .16, (S.lh + 2.6) / 2 + .4, .2, .03, S.lh + .9, { seg: 6, col: LT })); } }
+      if (lv) bay(K, lv, R, S, p, w, ax, b.x0 * 3.1 + b.z0 * 7.7 + s); }
   }); K.cast = true;
 }
 
@@ -136,18 +137,14 @@ function exitWay(K, lv) {
 }
 /** 牆上的看板、告示與地上的小東西 */
 function details(K, lv) {
-  const board = (n, x, y, z, a, w, h, m = 'flit', S = FK) => { K.at(x, y, z, a); K.box('coat', 0, 0, -.05, w + .16, h + .16, .1, { col: DK, b: .03 }); K.quad(m, 0, 0, .006, w, h, S[n]); };
-  board('water', -62.4, 2.9, -5.6, 0, 2.2, .55, 'fdec'); board('slogan', -58, 3.2, 5.6, PI, 3.6, 1.2); board('temp', -68.6, 2.7, -5.6, 0, 2, 1); board('flow', -50.4, 3.0, 5.6, PI, 2, 1);
-  board('flow', -8.7, 6.2, -9, -H2, 5, 2.5); board('temp', -8.7, 6.2, 9, -H2, 5, 2.5); board('water', -45.6, 4.4, 9, H2, 4, 1); board('cold', -45.6, 4.4, -9, H2, 4, 1); board('slogan', -31, 6.4, -22.5, 0, 6, 2); board('water', -31, 6.4, 22.5, PI, 5, 1.25);
-  board('slogan', 8, 4.3, -17.5, 0, 6, 2); board('prod', 23.6, 5.4, -8, -H2, 3.6, 1.8); board('prod', 8, 4.3, 17.5, PI, 3.6, 1.8); board('splash', -7.6, 4.2, 9, H2, 3, .75);
-  board('ecg', 24.9, 6.6, -10, H2, 6, 3); board('temp', 24.9, 6.6, 10, H2, 6, 3); board('ecg', 69.1, 6.6, 10, -H2, 6, 3); board('slogan', 69.1, 6.6, -10, -H2, 7.2, 2.4); board('proto', 33.3, 4.2, 26.1, PI, 6, 1.2); board('liquid', 52, 3.4, -26.1, 0, 3, .75);
+  boards(K); floorBits(K, lv);
   // 第六號站過的地方：地上的刻字、拆下來的面罩
   K.at(37.6, .023, 3.4, -.5); K.quad('fdec', 0, 0, 0, 1.2, .6, FK.p6, { rx: -H2, ry: -H2, k: .6 });
   const cone = (x, z) => { K.at(x, 0, z); K.box('plain', 0, .02, 0, .36, .04, .36, { col: 0x2a2a2c }); K.cyl('paint', 0, .3, 0, .14, .54, { rt: .03, seg: 14, col: 0xe8601c }); K.cyl('paint', 0, .34, 0, .108, .1, { rt: .086, seg: 14, col: 0xf0ece4 }); }, barrel = (x, z, c) => { K.at(x, 0, z, x); K.cyl('paint', 0, .44, 0, .29, .86, { seg: 20, col: c }); for (const y of [.03, .3, .6, .86]) K.ring('paint', 0, y, 0, .295, .018, { col: c }); K.cyl('steel', .12, .89, .08, .04, .03, { seg: 10, col: LT }); K.quad('magdecal', 0, .46, .296, .26, .26, MK.flame); }, ext = (x, z, a) => { K.at(x, 1.2, z, a); K.box('coat', 0, 0, -.1, .3, .7, .05, { col: DK }); K.cyl('paint', 0, -.02, .04, .1, .5, { seg: 14, col: 0xc02818 }); K.ball('paint', 0, .24, .04, .1, { col: 0xc02818 }); K.cyl('coat', 0, .34, .04, .03, .1, { seg: 8, col: DK }); K.tube('plain', [[0, .34, .06], [.14, .26, .1], [.13, 0, .12]], .016, { col: DK }); };
   for (const [x, z] of [[-54.6, 1.8], [-33, -13.6], [-22, 10.6], [-3, -11.2], [20.4, 10.8], [30, -7.4], [30.2, 7.2], [57.8, -7.4], [58, 7.6], [48.6, 20.6], [45.4, -20.4], [75.4, 3.6], [90.2, 1.6]]) cone(x, z);
-  for (const [x, z, c] of [[-44.9, 3.9, TE], [-44.9, 4.6, TE], [-9.2, -4.2, 0x3a5a70], [-7.3, 5, RU], [-7.3, 5.7, 0x6a5a3a], [23, -3.9, RU], [25.2, 5, 0xa8401c], [25.2, 5.7, 0xa8401c], [25, -5, 0x3a5a70], [68.9, 5.2, 0xa8401c], [68.9, -5.6, 0x3a5a70], [40.4, -25.9 + .5, 0xa8401c], [84.4, -5.3, 0xa8401c], [85.1, -5.4, 0x3a5a70]]) barrel(x, z, c);
+  for (const [x, z, c] of BARREL) barrel(x, z, c);
   ext(-45.62, -4.6, H2); ext(-8.38, 4.6, -H2); ext(-7.62, -4.6, H2); ext(23.62, 4.6, -H2); ext(24.38, 4.6, H2); ext(69.62, -4.6, -H2); ext(70.38, 4.6, H2);
-  for (const [x, z, a] of [[-23, -19.6, 0], [-31, 19.6, PI], [6.6, -13.4, H2], [19.4, -17, 0], [44, 24, PI], [56.4, 12, -H2], [38, -9, H2]]) { K.at(x, 0, z, a); panelbox(K, 0, 0); }
+  for (const [x, z, a] of PBOX) { K.at(x, 0, z, a); panelbox(K, 0, 0); }
   // 散落的零件：澆壞的一箱
   K.at(20.6, 0, -8.6, .3); K.box('coat', 0, .3, 0, 1.3, .6, .9, { col: RU }); K.box('plain', 0, .585, 0, 1.2, .04, .8, { col: 0x14110f }); for (let i = 0; i < 4; i++) put(K, lv, ['armL', 'legR', 'armR', 'legL'][i], -.45 + i * .3, .72, 0, { rx: -H2, ry: i * .3 - .4, c: true, stage: 1 });
   // 核心閥的底座與接到牆邊的管

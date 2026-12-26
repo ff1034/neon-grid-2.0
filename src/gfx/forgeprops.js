@@ -5,6 +5,8 @@ import { haz } from './grid.js';
 import { MK, sub, sub1, flock } from './magmafx.js';
 import { put, addPart, KINDS } from './bodyparts.js';
 import { MAGMA_PROPS, lay, face, skid, doors, stack } from './magmaprops.js';
+import { suits } from './forgesuit.js';
+import { pumpset, EXTRA } from './forgedetail.js';
 import { FK, waterMat, hot, pour, pools, heart } from './forgefx.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, H2 = PI / 2, YE = 0xd0951c, DK = 0x22262b, GR = 0x59636c, LT = 0x9aa3ab, ST = 0x4c545c, CR = 0xb8bcbc, BL = 0x35607c, TE = 0x3f7480, RU = 0x7a4630, CU = 0xb8763a, FB = 0x7a6a60;
 const both = f => { for (const s of [1, -1]) f(s); }, ry = s => s > 0 ? 0 : PI;
@@ -17,7 +19,8 @@ const wheel = (K, x, y, z, r, a = 0, col = 0xc03020) => { const f = a === 'y'; K
 const screen = (K, n, x, y, z, w, h, o = {}) => { K.box('coat', x, y, z, w + .1, h + .1, .08, { col: DK, b: .02, ry: o.ry || 0 }); const s = o.ry ? cos(o.ry) : 1; lit(K, n, x + sin(o.ry || 0) * .046, y, z + s * .046, w, h, { ry: o.ry || 0 }); };
 
 export const FORGE_PROPS = {
-  ...MAGMA_PROPS,
+  ...MAGMA_PROPS, suits,
+  machine(K, b, lv) { b.k === 'pump' ? pumpset(K, b, lv) : MAGMA_PROPS.machine(K, b, lv); },
   /** 冷卻槽：玻璃筒裡是冒泡的冷卻水，四角鋼架撐著上蓋 */
   tank(K, b, lv) {
     const [L, W, H] = lay(K, b), X = (b.x0 + b.x1) / 2, Z = (b.z0 + b.z1) / 2, sg = K.hi ? 40 : 20, R = 2.05, F = Z > 0 ? -1 : 1; K.box('concrete', 0, .16, 0, L, .32, W, { col: 0x8a969a, b: .04 }); both(s => { haz(K, 0, .2, s * (W / 2 + .006), L - .1, .16, { ry: ry(s) }); haz(K, s * (L / 2 + .006), .2, 0, W - .1, .16, { ry: s * H2 }); });
@@ -26,7 +29,7 @@ export const FORGE_PROPS = {
     K.cyl('coat', 0, 5.12, 0, 2.3, .4, { seg: sg, col: ST }); K.cyl('steel', 0, 5.42, 0, 2.2, .26, { rt: 1.9, seg: sg, col: 0x8b99a0 }); K.cyl('steel', 0, 5.68, 0, 1.9, .3, { rt: 1.1, seg: sg, col: 0x9aa8ae }); K.cyl('coat', .9, 5.9, .5, .34, .16, { seg: 18, col: DK }); K.ring('neon', 0, 5.33, 0, 2.31, .03, { col: 0x6fe0ff, k: 1.5 }); K.ring('neon', 0, .8, 0, 2.31, .03, { col: 0x6fe0ff, k: 1.5 });
     both(s => both(q => { K.box('paint', s * 2.34, 3, q * 2.34, .2, 5.6, .2, { col: YE, b: .02 }); K.box('coat', s * 2.34, .4, q * 2.34, .34, .16, .34, { col: DK }); K.bar('coat', [s * 2.34, 5.2, q * 2.34], [s * 1.6, 5.2, q * 1.6], .14, { col: ST }); })); both(s => { K.box('paint', 0, 5.72, s * 2.34, 4.6, .16, .16, { col: YE, b: .02 }); K.box('paint', s * 2.34, 5.72, 0, .16, .16, 4.6, { col: YE, b: .02 }); });
     // 槽號、儀表、爬梯、進出水管
-    for (const f of [F, -F]) { K.box('paint', 0, 3.1, f * 2.2, 1.0, 1.9, .06, { col: 0x24546a, b: .02 }); dec(K, 'n' + b.n, 0, 3.1, f * 2.235, .9, 1.8, { ry: ry(f) }); } both(s => { K.box('coat', s * 2.36, 1.5, 0, .16, .7, 1.5, { col: DK, b: .03 }); K.quad('mlit', s * 2.446, 1.5, 0, 1.4, .35, MK.gauges, { ry: s * H2, k: .8 }); dec(K, 'cold', s * 2.446, 1.06, 0, .9, .225, { ry: s * H2 }); });
+    for (const f of [F, -F]) { K.box('paint', 0, 3.3, f * 2.52, 1.1, 2.1, .06, { col: 0x24546a, b: .02 }); dec(K, 'n' + b.n, 0, 3.3, f * 2.555, 1.0, 2.0, { ry: ry(f) }); both(s => { K.cyl('steel', s * .4, 5.0, f * 2.5, .02, 1.36, { seg: 8, col: LT }); K.box('coat', s * .4, 5.68, f * 2.46, .1, .12, .14, { col: ST, b: 0 }); K.box('steel', s * .4, 2.5, f * 2.3, .05, .05, .42, { col: LT, b: 0 }); }); } both(s => { K.box('coat', s * 2.44, 1.5, 0, .16, .7, 1.5, { col: DK, b: .03 }); K.quad('mlit', s * 2.526, 1.5, 0, 1.4, .35, MK.gauges, { ry: s * H2, k: .8 }); dec(K, 'cold', s * 2.526, 1.06, 0, .9, .225, { ry: s * H2 }); });
     const lx = 1.5; both(s => K.box('steel', lx + s * .24, 3.3, -F * 2.42, .05, 6, .05, { col: YE, b: 0 })); for (let i = 0; i < 18; i++) K.cyl('steel', lx, .5 + i * .32, -F * 2.42, .018, .46, { axis: 'x', seg: 6, col: LT });
     K.cyl('steel', -1.1, 6.6, 0, .3, 1.8, { seg: 18, col: 0x8b99a0 }); flange(K, -1.1, 6.1, 0, .44); K.tube('steel', [[-1.1, 7.4, 0], [-1.1, 8.1, 0], [-1.1, 8.5, F * -.5], [-1.1, 8.55, F * -1.6]], .3, { col: 0x8b99a0, n: 14 }); K.cyl('steel', .2, 6.9, -.8, .16, 2.4, { seg: 14, col: TE }); flange(K, .2, 6.0, -.8, .26); K.tube('steel', [[.2, 8, -.8], [.2, 8.5, -.8], [.5, 8.9, -.8], [1.4, 8.95, -.8], [2.6, 8.95, -.8]], .16, { col: TE });
     (lv.vapor ||= []).push([X - 2, .1, Z + F * 2.4, 1.1, .9, .55], [X + 1.4, .1, Z + F * 2.5, 1, .8, .5]);
@@ -43,7 +46,7 @@ export const FORGE_PROPS = {
     const [L, W, H, at, a] = lay(K, b), f = (b.z0 + b.z1) > 0 ? -1 : 1, r = .56; K.box('coat', 0, .1, 0, L, .2, W, { col: DK, b: .03 }); both(s => haz(K, 0, .1, s * (W / 2 + .006), L - .1, .15, { ry: ry(s) }));
     for (const [y, c] of [[.84, 0x7f949c], [2.12, 0x9aa8ae]]) { K.cyl('paint', 0, y, 0, r, L - 1.3, { axis: 'x', seg: 26, col: c }); both(s => { flange(K, s * (L / 2 - .62), y, 0, r * 1.2, 'x'); flange(K, s * (L / 2 - .52), y, 0, r * 1.2, 'x'); K.cyl('paint', s * (L / 2 - .3), y, 0, r * .98, .4, { axis: 'x', seg: 24, col: BL }); K.ball('paint', s * (L / 2 - .12), y, 0, r * .5, { col: BL, seg: 14 }); }); for (let i = 0; i < 6; i++) K.ring('steel', -L / 2 + 1.3 + i * (L - 2.6) / 5, y, 0, r + .015, .03, { rx: 0, ry: H2, col: LT }); }
     for (const x of [-L * .3, 0, L * .3]) { K.box('coat', x, .36, 0, .26, .5, W * .7, { col: ST, b: .02 }); K.box('coat', x, 1.48, 0, .24, .34, W * .62, { col: ST, b: .02 }); } for (const x of [-L * .4, -L * .14, L * .2, L * .38]) { K.cyl('steel', x, 4.6, 0, .17, 4, { seg: 16, col: x > 0 ? TE : 0x8b99a0 }); flange(K, x, 2.78, 0, .28); K.cyl('steel', x + .5, 1.48, f * .2, .13, .5, { seg: 14, col: LT }); }
-    K.box('coat', L * .05, 1.5, f * (W / 2 - .1), 1.5, .44, .1, { col: DK, b: .02 }); K.quad('mlit', L * .05, 1.5, f * (W / 2 - .045), 1.44, .36, MK.gauges, { ry: ry(f), k: .85 }); dec(K, 'cold', -L * .22, .84, f * (r + .02), 1.6, .4, { ry: ry(f) }); dec(K, 'water', L * .28, 2.12, f * (r + .02), 1.6, .4, { ry: ry(f) }); wheel(K, L * .2, 3.4, f * .34, .24, 0);
+    K.box('coat', L * .05, 1.5, f * (W / 2 - .1), 1.5, .44, .1, { col: DK, b: .02 }); K.quad('mlit', L * .05, 1.5, f * (W / 2 - .045), 1.44, .36, MK.gauges, { ry: ry(f), k: .85 }); dec(K, 'cold', -L * .4, 2.12, f * (r + .07), 1.6, .4, { ry: ry(f) }); dec(K, 'water', L * .4, 2.12, f * (r + .07), 1.6, .4, { ry: ry(f) }); wheel(K, L * .2, 3.4, f * .34, .24, 0);
   },
   /** 冰水機：散熱鰭片、上方風扇、側面管路 */
   chill(K, b) {
@@ -65,7 +68,7 @@ export const FORGE_PROPS = {
     dec(K, 'n' + (f > 0 ? 1 : 2), 0, 4.1, f * (r + .012), .7, 1.4, { ry: ry(f), col: 0x3a2a1c }); for (let i = 0; i < 14; i++) K.cyl('steel', L * .3, .4 + i * .36, -f * (r + .12), .016, .4, { axis: 'x', seg: 5, col: LT }); both(s => K.box('steel', L * .3 + s * .2, 2.8, -f * (r + .12), .04, 5, .04, { col: YE, b: 0 }));
   },
   /** 飲水機：公司很關心員工 */
-  cooler(K, b) { const [L, W, H] = face(K, b, b.face); K.box('paint', 0, .56, 0, L * .7, 1.1, W * .7, { col: 0xc8d0d2, b: .04 }); K.cyl('glass', 0, 1.4, 0, .17, .5, { seg: 18, col: 0x4aa0c8 }); K.cyl('glass', 0, 1.15, 0, .08, .1, { seg: 12, col: 0x4aa0c8 }); K.box('plain', 0, .82, W * .36, .34, .24, .03, { col: DK }); both(s => K.cyl('paint', s * .08, .84, W * .4, .02, .07, { seg: 8, col: s > 0 ? 0x3a7ac8 : 0xc83a2a })); K.box('coat', L * .42, .6, 0, .1, 1.2, .14, { col: LT }); K.box('coat', 0, 2.2, -W * .44, 1.7, .5, .05, { col: DK, b: .02 }); dec(K, 'water', 0, 2.2, -W * .44 + .03, 1.64, .41); },
+  cooler(K, b) { const [L, W, H] = face(K, b, b.face); K.box('paint', 0, .56, 0, L * .7, 1.1, W * .7, { col: 0xc8d0d2, b: .04 }); K.cyl('glass', 0, 1.4, 0, .17, .5, { seg: 18, col: 0x4aa0c8 }); K.cyl('glass', 0, 1.15, 0, .08, .1, { seg: 12, col: 0x4aa0c8 }); K.box('plain', 0, .82, W * .36, .34, .24, .03, { col: DK }); both(s => K.cyl('paint', s * .08, .84, W * .4, .02, .07, { seg: 8, col: s > 0 ? 0x3a7ac8 : 0xc83a2a })); K.box('coat', L * .42, .6, 0, .1, 1.2, .14, { col: LT }); K.box('coat', 0, 2.24, W * .1, 1.7, .5, .05, { col: DK, b: .02 }); dec(K, 'water', 0, 2.24, W * .1 + .03, 1.64, .41); both(s => K.box('coat', s * .6, 2.24, -W * .25, .05, .05, W * .7, { col: ST, b: 0 })); },
   /** 斜面操作台：背後立著螢幕 */
   desk(K, b) {
     const [L, W, H] = face(K, b, b.face); K.box('coat', 0, .06, 0, L, .12, W, { col: DK }); K.box('paint', 0, .5, -W * .06, L - .08, .78, W * .74, { col: 0x59646a, b: .04 }); const n = b.scr.length, q = L / n; K.box('paint', 0, .94, .05, L, .08, W * .92, { col: 0x3a4248, rx: .2, b: .02 });
@@ -136,7 +139,7 @@ export const FORGE_PROPS = {
   /** 感應電源：變壓器、銅排、電容 */
   xform(K, b, lv) {
     const [L, W, H] = lay(K, b); skid(K, L, W, H); K.box('paint', -L * .16, 1.4, 0, L * .56, 2.2, W * .7, { col: 0x5a6a70, b: .06 }); both(s => { for (let i = 0; i < 8; i++) K.box('paint', -L * .4 + i * .28, 1.4, s * (W * .35 + .12), .05, 1.8, .26, { col: 0x4a5a60, b: 0 }); K.box('coat', -L * .16, 2.36, s * (W * .35 + .12), L * .56, .06, .3, { col: DK }); }); for (let i = 0; i < 3; i++) { const x = -L * .36 + i * .8; K.cyl('plain', x, 2.8, 0, .1, .6, { seg: 14, col: 0x8a3a2a }); for (let j = 0; j < 4; j++) K.cyl('plain', x, 2.6 + j * .13, 0, .17, .04, { seg: 14, col: 0x9a4a34 }); K.cyl('steel', x, 3.16, 0, .05, .14, { seg: 8, col: CU }); K.tube('steel', [[x, 3.2, 0], [x, 4.6, 0], [x, 9.4, 0]], .05, { col: DK }); }
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { K.box('coat', L * .3, .7 + j * .78, -W * .33 + i * .72, .8, .56, .5, { col: 0x9aa4a8, b: .04 }); both(s => K.cyl('plain', L * .3 + s * .2, 1.04 + j * .78, -W * .33 + i * .72, .05, .14, { seg: 8, col: 0x8a3a2a })); } for (let j = 0; j < 3; j++) K.box('steel', L * .3, 1.12 + j * .78, 0, .1, .03, W * .8, { col: CU }); both(s => both(q => K.box('coat', L * .3 + s * .5, H * .44, q * W * .44, .09, H * .84, .09, { col: ST }))); K.quad('magdecal', -L * .16, 1.4, W * .35 + .255, .6, .6, MK.flame); K.quad('magdecal', -L * .16, 1.4, -W * .35 - .255, .6, .6, MK.flame, { ry: PI }); K.quad('mlit', -L * .44 - .012, 1.6, 0, .6, .6, MK.panel, { ry: -H2, k: .9 }); stack(K, -L * .4, 2.5, W * .24);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { K.box('coat', L * .3, .7 + j * .78, -W * .33 + i * .72, .8, .56, .5, { col: 0x9aa4a8, b: .04 }); both(s => K.cyl('plain', L * .3 + s * .2, 1.04 + j * .78, -W * .33 + i * .72, .05, .14, { seg: 8, col: 0x8a3a2a })); } for (let j = 0; j < 3; j++) K.box('steel', L * .3, 1.12 + j * .78, 0, .1, .03, W * .8, { col: CU }); both(s => both(q => K.box('coat', L * .3 + s * .5, H * .44, q * W * .44, .09, H * .84, .09, { col: ST }))); K.quad('mlit', -L * .44 - .012, 1.6, 0, .6, .6, MK.panel, { ry: -H2, k: .9 }); stack(K, -L * .4, 2.5, W * .24);
   },
   /** 原型機艙：一號到六號。六號的玻璃是從裡面打破的 */
   proto(K, b, lv) {
@@ -152,7 +155,7 @@ export const FORGE_PROPS = {
     const n = 6; for (let i = 0; i < n; i++) { const x = -L / 2 + .7 + i * (L - 1.4) / (n - 1), z = .06; K.box('paint', x, 1.75, -W * .3, 1.0, 1.36, .04, { col: 0xa89c90, b: .01 }); K.box('steel', x, 2.44, -W * .1, .1, .05, .4, { col: LT }); K.box('steel', x, 1.5, -W * .18, .3, .04, .2, { col: LT }); if (i === 4) { dec(K, 'memo', x, 1.75, -W * .27, .5, .5, { rz: .06 }); continue; } put(K, lv, i % 2 ? 'armR' : 'armL', x - .22, 1.95, z, { c: true, stage: i % 3, s: 1.35, ry: H2 }); const x0 = x; { const x = x0 + .24;
       if (i === 0) { K.cyl('steel', x, 1.4, z, .12, .7, { seg: 16, col: DK }); for (let j = 0; j < 6; j++) K.cyl('steel', x + cos(j * PI / 3) * .07, 1.2, z + sin(j * PI / 3) * .08, .026, 1.2, { seg: 8, col: LT }); } if (i === 1) { K.cyl('paint', x, 1.6, z, .15, .6, { seg: 18, col: 0x8a2c1c }); K.cyl('steel', x, 1.2, z, .1, .3, { rt: .06, seg: 18, col: DK }); K.ring('neon', x, 1.34, z, .135, .015, { col: 0xff6a2a, k: 1.8 }); } if (i === 2) { K.box('steel', x, 1.6, z, .06, 1.1, .24, { col: 0xd0d6da }); K.box('coat', x, 1.12, z, .16, .18, .3, { col: DK }); K.box('neon', x, 1.65, z + .125, .014, .9, .02, { col: 0xff5a2a, k: 2, b: 0 }); } if (i === 3) both(s => { K.box('steel', x + s * .12, 1.36, z, .05, .6, .16, { col: LT, rz: s * .2 }); K.cyl('coat', x, 1.12, z, .12, .16, { seg: 14, col: DK }); }); if (i === 5) { K.cyl('coat', x, 1.3, z, .09, .5, { seg: 14, col: 0x3a4a54 }); both(s => K.cyl('steel', x + s * .07, 1.5, z, .04, .9, { seg: 10, col: LT })); } } }
     for (let i = 0; i < 4; i++) { const x = -L / 2 + (i + .5) * L / 4; K.box('paint', x, .6, .04, L / 4 - .1, .66, W * .74, { col: 0x5a4a44, b: .02 }); for (let j = 0; j < 3; j++) { K.box('paint', x, .4 + j * .21, W * .42, L / 4 - .16, .18, .03, { col: 0x7a3a2a, b: .008 }); K.box('steel', x, .44 + j * .21, W * .45, .3, .025, .03, { col: LT, b: 0 }); } }
-    both(s => { K.box('coat', s * 1.95, H + .5, -W * .42, 1.9, 1.0, .06, { col: DK, b: .02 }); lit(K, 'arm', s * 1.95, H + .5, -W * .42 + .034, 1.8, .9); });
+    both(s => { K.box('coat', s * 1.95, H + .58, W * .36, 1.9, 1.0, .06, { col: DK, b: .02 }); lit(K, 'arm', s * 1.95, H + .58, W * .36 + .034, 1.8, .9); both(e => K.bar('coat', [s * 1.95 + e * .7, H, W * .2], [s * 1.95 + e * .7, H + .5, W * .32], .06, { col: ST })); });
   },
   /** 工作檯：檯面上拆到一半的右手 */
   workbench(K, b, lv) {
@@ -172,3 +175,4 @@ export const FORGE_PROPS = {
     K.box('steel', 0, .05, 0, L - 2, .1, W, { col: GR }); K.box('white', 0, 1.8, -z + .25, L - 2, 3.4, .06, { col: 0xb8b0a4 }); K.box('neon', 0, 3.44, .1, 2.2, .04, 1.2, { col: 0xeafff2, k: 1.6, b: 0 }); for (let i = 0; i < 3; i++) K.cyl('steel', 0, 1.0 + i * .06, -z + .36, .03, 2.6, { axis: 'x', seg: 8, col: LT }); both(s => { K.box('steel', s * 1.3, 1.75, z - .3, .42, 3.4, .08, { col: 0x8b8078, b: .01 }); }); K.box('coat', 1.2, 1.6, z + .1, .3, .6, .1, { col: DK, b: .02 }); K.quad('mlit', 1.98, 1.6, z + .06, .34, .34, MK.panel, { k: .9 });
   },
 };
+for (const k in EXTRA) { const f = FORGE_PROPS[k]; FORGE_PROPS[k] = (K, b, lv) => { f(K, b, lv); EXTRA[k](K, b, lv); }; }
