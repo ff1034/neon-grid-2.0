@@ -141,7 +141,7 @@ function frame(dt) {
     if (state === 'play' && W.mode === 'story' && !me.alive && (deadT += dt) > 1.5) { state = 'dead'; inp.on = false; document.exitPointerLock?.(); $('#deadT').textContent = `會從「${W.S.title}」重新開始。`; $('#easier').classList.toggle('hide', S.diff === 'story'); show('dead'); }
   } else if (tour) tour.frame(dt); else if (view && !W) { menuT += dt; const a = menuT * .03; const m = view.level.menu || [10, 2.3, 17, 24, 5.5, -4]; cam.position.set(m[0] + Math.sin(a) * (m[6] ?? 6), m[1] + Math.sin(a * 2) * .6, m[2] - 3 + Math.cos(a) * 3); cam.lookAt(m[3], m[4], m[5]); if (cam.fov !== 60) { cam.fov = 60; cam.updateProjectionMatrix(); } camY = cam.position.y; }
   SFX.listen(cam.position, cam.getWorldDirection(ld), INSIDE(cam.position), p => W ? !W.T.los(cam.position, { x: p.x, y: p.y + (p.y < 1 ? 1.2 : 0), z: p.z }) : false, state === 'play' && !paused);
-  shake = Math.max(0, shake - dt * 3); updateFX(paused ? 0 : dt); if (view) view.update(paused ? 0 : dt, cam.position, INSIDE(cam.position));
+  shake = Math.max(0, shake - dt * 3); updateFX(paused ? 0 : dt); if (view) view.cam = cam, view.update(paused ? 0 : dt, cam.position, INSIDE(cam.position));
   // 震動只在畫的時候加，畫完復原，不影響瞄準
   q0.copy(cam.quaternion); const s = shake * shake * S.shake; if (s > .001) { const t = performance.now() / 1000 * 34; cam.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 1.3) * .009 * s, Math.sin(t * .9) * .009 * s, Math.cos(t * .8) * .02 * s))); }
   R.info.reset(); R.clear(); if (S.q === 2 && comp) comp.render(dt); else R.render(scene, cam); if (W && state !== 'menu') { if (!(W.me.ads && W.me.wi === 2 && vm.ads > .6)) { R.clearDepth(); R.render(vm.s, vm.c); } } cam.quaternion.copy(q0);

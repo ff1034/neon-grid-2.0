@@ -15,6 +15,7 @@ import { skyAtlas } from './skyfx.js';
 import { SKY_AIR, SKY_LOOK } from './sky.js';
 import { SKY_PROPS } from './skyprops.js';
 import { magmaAtlas } from './magmafx.js';
+import { partsAtlas } from './bodyparts.js';
 import { MAGMA_AIR, MAGMA_LOOK } from './magma.js';
 import { MAGMA_PROPS } from './magmaprops.js';
 import { rampH } from '../sim/geo.js';
@@ -52,7 +53,7 @@ export class LevelView {
     const M = this.mats = matCache ||= makeMaterials(mobile, mobile ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy())), batches = {}, bat = n => batches[n] ||= (m => new Batch(m.mat, m.tile))(M[n] || (n === 'ceil' && /coast|tower|nulla/.test(th || '') ? M.white : M.concrete));
     const [bx0, bz0, bx1, bz1] = level.bounds, col = new THREE.Color();
     // 地面：街道柏油、騎樓與廣場石板
-    if (th === 'arena' || th === 'sky') { artAtlas(M, mobile); ctlAtlas(M, mobile); } if (th === 'sky') skyAtlas(M, mobile); if (th === 'magma') magmaAtlas(M, mobile); if (level.floors) for (const [a, b, c, d, m, q] of level.floors) addBox(bat(m), { x0: a, x1: c, z0: b, z1: d, y0: -.5, y1: 0 }, new THREE.Color(q ?? 0xffffff)); else if (th) { if ((level.base ?? 0) === 0) addBox(bat(level.floorMat || 'floor'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); } else addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of th ? level.paved || [] : [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
+    if (th === 'arena' || th === 'sky') { artAtlas(M, mobile); ctlAtlas(M, mobile); } if (th === 'sky') skyAtlas(M, mobile); if (th === 'magma') { magmaAtlas(M, mobile); partsAtlas(M, mobile); } if (level.floors) for (const [a, b, c, d, m, q] of level.floors) addBox(bat(m), { x0: a, x1: c, z0: b, z1: d, y0: -.5, y1: 0 }, new THREE.Color(q ?? 0xffffff)); else if (th) { if ((level.base ?? 0) === 0) addBox(bat(level.floorMat || 'floor'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); } else addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of th ? level.paved || [] : [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
     const K = this.K = new Kit(M, !mobile, level.zones); const CLEAN = /arena|sky|coast|tower|nulla|rail/.test(th || ''); if (CLEAN) this.K.alias = th === 'arena' ? { coat: 'paint', metal: 'stage' } : { coat: 'paint', metal: 'sdeck' }; this.shop = []; this.pools = [];
     for (const b of level.boxes) {
       const PP = OVER[th]?.[b.f || (b.screen ? 'screenWall' : b.trim ? 'barrier' : b.m === 'corr' ? 'container' : b.m === 'crate' ? 'crate' : '')]; if (PP) { PP(K, b, this); continue; } if (b.f) { TH.PROPS[b.f](K, b, this); continue; } if (b.screen) { TH.PROPS.screenWall(K, b, this); continue; } if (b.hidden) continue;

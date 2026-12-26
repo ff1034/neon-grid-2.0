@@ -42,7 +42,7 @@ export function wisps(lv, n = 16) {
 }
 
 /* ---------- 會動的零件：另外組一個小群組，不跟關卡網格合併 ---------- */
-export function sub(lv, f) { const K = new Kit(lv.K.M, lv.K.hi, []); K.alias = lv.K.alias; K.flat = true; const g = new THREE.Group(); K.at(0, 0, 0); f(K); K.build(g); return g; }
+export function sub(lv, f, alias) { const K = new Kit(lv.K.M, lv.K.hi, []); K.alias = alias || lv.K.alias; K.flat = true; const g = new THREE.Group(); K.at(0, 0, 0); f(K); K.build(g); return g; }
 /** 浮力引擎的旋翼與光盤 */
 let rotor = null, rotFor = null;
 export function rotors(lv, list) {
