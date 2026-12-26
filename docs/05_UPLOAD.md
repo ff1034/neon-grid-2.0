@@ -6,7 +6,7 @@
 
 ### 1. 在 GitHub 建一個空的儲存庫
 1. 登入 <https://github.com>，右上角 **＋ → New repository**。
-2. 名稱填 `neon-grid-2`，選 **Private**（Cloudflare 可以讀私人儲存庫；選 Public 的話，別人會看到 12 章劇本）。
+2. 名稱填 `neon-grid-2.0`，選 **Private**（Cloudflare 可以讀私人儲存庫；選 Public 的話，別人會看到 12 章劇本）。
 3. README、.gitignore、license **都不要加**，按 **Create repository**。
 
 ### 2. 把專案推上去
@@ -14,7 +14,7 @@
 
 ```powershell
 cd C:\esp\neon-grid-2
-git remote add origin https://github.com/<你的帳號>/neon-grid-2.git
+git remote add origin https://github.com/<你的帳號>/neon-grid-2.0.git
 git push -u origin main
 ```
 
@@ -22,18 +22,18 @@ git push -u origin main
 
 ### 3. 讓 Cloudflare 接上 GitHub
 1. 登入 <https://dash.cloudflare.com>，進 **Workers & Pages → Create application**。
-2. 選 **GitHub**，依畫面授權。建議選 **Only select repositories**，只勾 `neon-grid-2`。
-3. 選 `neon-grid-2`，設定如下：
+2. 選 **GitHub**，依畫面授權。建議選 **Only select repositories**，只勾 `neon-grid-2.0`。
+3. 選 `neon-grid-2.0`，設定如下：
 
 | 欄位 | 填什麼 |
 | --- | --- |
-| Worker／專案名稱 | `neon-grid-2`（要和 `wrangler.toml` 的 `name` 完全相同，否則建置會失敗） |
+| Worker／專案名稱 | `neon-grid-2-0`（要和 `wrangler.toml` 的 `name` 完全相同，否則建置會失敗） |
 | Git branch | `main` |
 | Build command | `node tools/build-site.mjs` |
 | Deploy command | `npx wrangler deploy`（預設值） |
 | Root directory | 不用改 |
 
-4. 按 **Save and Deploy**。完成後會給一個 `https://neon-grid-2.<你的子網域>.workers.dev` 網址，電腦和手機都能玩。
+4. 按 **Save and Deploy**。完成後會給一個 `https://neon-grid-2-0.<你的子網域>.workers.dev` 網址，電腦和手機都能玩。
 
 ## 之後每次更新
 
