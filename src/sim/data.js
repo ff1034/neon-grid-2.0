@@ -1,0 +1,33 @@
+// 武器、角色、敵人、難度：所有數值都在這裡。設計理由見 docs/01_DESIGN.md
+export const WEAPONS = [
+  { id: 'ar', name: 'AR-7 脈衝步槍', short: '步槍', model: 'gun_pulse', color: 0x2ef2ff, dmg: 20, rate: 7.5, mag: 30, reload: 1.7, range: 120, pellets: 1, spread: .008, move: .012, head: 1.6, near: 25, far: 70, min: .55, ads: 1.35, kick: .55, assist: 1 },
+  { id: 'sg', name: 'SG-4 電弧霰彈', short: '霰彈', model: 'gun_arc', color: 0xff2fb4, dmg: 10, rate: 1.2, mag: 6, reload: 2.1, range: 26, pellets: 9, spread: .055, move: 0, head: 1.25, near: 5, far: 20, min: .2, ads: 1.15, kick: 1.5, assist: 1.2 },
+  { id: 'lr', name: 'LR-9 軌道狙擊', short: '狙擊', model: 'gun_rail', color: 0xffb43a, dmg: 95, rate: .8, mag: 5, reload: 2.8, range: 200, pellets: 1, spread: .012, move: .03, head: 2, near: 999, far: 999, min: 1, ads: 3.2, kick: 2, assist: .7 },
+];
+export function dmgAt(w, t) { if (t <= w.near) return w.dmg; const k = t >= w.far ? w.min : 1 - (1 - w.min) * (t - w.near) / (w.far - w.near); return w.dmg * k; }
+
+export const OPS = {
+  seven: { id: 'seven', name: '零七', code: 'UNIT 07', role: '突擊', hp: 100, sh: 60, speed: 6, color: 0x2f7fd8, ab: 'dash', cd: 6, abName: '相位衝刺', abDesc: '往移動方向瞬間衝 7 公尺', bio: '在競技場長大，直到聽見自己的聲音求救。' },
+  neon: { id: 'neon', name: '霓影', code: 'NEON', role: '偵察', hp: 80, sh: 60, speed: 6.6, color: 0xd8408f, ab: 'scan', cd: 14, abName: '脈衝掃描', abDesc: '5 秒內隔牆看見 35 公尺內的敵人', bio: '競技場前冠軍。笑得越大聲，代表她越緊張。' },
+  crow: { id: 'crow', name: '鈦鴉', code: 'TI-CROW', role: '重裝', hp: 140, sh: 80, speed: 5.2, color: 0xc98a2e, ab: 'wall', cd: 16, abName: '能量壁壘', abDesc: '前方展開擋子彈的牆，維持 8 秒', bio: '前晨曦保全隊長。答應過的事一定做到。' },
+  ghost: { id: 'ghost', name: '幽頻', code: 'GHOSTBAND', role: '支援', hp: 90, sh: 60, speed: 6, color: 0x54b06a, ab: 'heal', cd: 18, abName: '修復力場', abDesc: '半徑 5 公尺持續回復生命 6 秒', bio: '駭客。什麼都能算出百分比，除了天黑以後。' },
+};
+// 敵人：skill 是瞄準誤差倍率（越小越準），pref 是喜歡的交戰距離
+export const FOES = {
+  trooper: { name: '巡邏兵', hp: 70, sh: 0, speed: 4.2, wi: 0, dmg: .42, rate: 5.5, burst: [3, 5], rest: [.9, 1.7], pref: 16, skill: 1, color: 0x59606b, glow: 0xffa12e },
+  rusher: { name: '突擊兵', hp: 90, sh: 0, speed: 5.4, wi: 1, dmg: .42, rate: 1, burst: [1, 1], rest: [.9, 1.4], pref: 5, skill: 1, color: 0x7c2f2f, glow: 0xff3b2e },
+  marksman: { name: '精準兵', hp: 60, sh: 0, speed: 3.8, wi: 2, dmg: .5, rate: .5, burst: [1, 1], rest: [2, 3], pref: 34, skill: .45, color: 0x4d4468, glow: 0xb06bff, aimT: 1.1 },
+  raincut: { name: '雨刃', boss: true, hp: 480, sh: 220, speed: 6, wi: 1, dmg: .4, rate: 1.2, burst: [1, 2], rest: [1.3, 2], pref: 7, skill: .8, color: 0x8d9aa8, glow: 0xff2f55, dash: 5 },
+};
+export const DIFFS = {
+  story: { id: 'story', name: '體驗', desc: '享受劇情，敵人傷害低', take: .4, err: 1.7, react: .9, tokens: 1, foeHp: .8 },
+  normal: { id: 'normal', name: '標準', desc: '有挑戰，但不刁難', take: .65, err: 1, react: .55, tokens: 2, foeHp: 1 },
+  hard: { id: 'hard', name: '硬派', desc: '每一槍都很痛', take: 1, err: .65, react: .32, tokens: 3, foeHp: 1.15 },
+};
+export const TDM = { score: 40, time: 480, size: 4, respawn: 4 };
+
+/** 干擾裝備：每人各帶 n 顆。煙霧擋視線不擋子彈；閃光看有沒有正對著它 */
+export const NADES = {
+  smoke: { id: 'smoke', name: '煙霧彈', key: 'G', n: 2, fuse: 1.7, r: 4.6, grow: 1.1, time: 13 },
+  flash: { id: 'flash', name: '閃光彈', key: 'T', n: 2, fuse: 1.35, r: 17, time: 3.4 },
+};

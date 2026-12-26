@@ -1,0 +1,9 @@
+# NEON GRID 2.0 的 Cloudflare 設定：純靜態網站，還沒有伺服器程式。
+# name 必須和 Cloudflare 後台的 Worker 名稱完全相同，不然自動部署會失敗。
+name = "neon-grid-2"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# dist/ 由 tools/build-site.mjs 產生（Cloudflare 後台的 Build command 要填這支）
+[assets]
+directory = "./dist"

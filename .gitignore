@@ -1,0 +1,30 @@
+# 系統與編輯器
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# 之後做連線版／用 Node 時才會出現
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+
+# 密鑰、帳密一律不進 git
+.env
+.env.*
+*.pem
+*.key
+
+# Blender 產生的中間檔（重新跑 run_gen_mech.py 就有；遊戲用的是 models/ 裡的複本）
+blender/out/
+*.blend1
+
+# 套件範例附的 ual.glb：裡面 8 個 fly* 動作是套件作者加的、授權不明，不要公開再散布。
+# 需要重建角色時照 README「角色」一節的說明自己下載。
+blender/src/

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>NEON GRID 2.0</title><meta name="theme-color" content="#0b1018">
+<link rel="stylesheet" href="./src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/jsm/","three/examples/jsm/":"./vendor/three/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<div id="pad"><div id="stick"><i id="knob"></i></div></div>
+
+<div id="hud" class="hide">
+  <div id="haze"></div><div id="flash"></div><div id="phase"></div><div id="scope"></div><div id="red"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hit"></div><div id="dmg"></div><div id="hurtdir"></div><div id="ebars"></div>
+  <div id="mark"><em></em><span id="markD"></span></div>
+  <div id="obj"><div id="objT"></div><div id="objP"></div><div class="bar hide"><i id="objB"></i></div></div>
+  <div id="boss" class="hide"><div id="bossN"></div><div class="bar sh"><i id="bossS"></i></div><div class="bar hp"><i id="bossH"></i></div></div>
+  <div id="feed"></div><div id="toast"></div>
+  <div id="sub"><b id="subW"></b><span id="subT"></span></div>
+  <div id="use" class="hide"><div id="useT"></div><div class="bar"><i id="useB"></i></div></div>
+  <div id="life"><span id="hpN"></span><div><div class="bar sh"><i id="shB"></i></div><div class="bar hp"><i id="hpB"></i></div></div></div>
+  <div id="abil"><i id="abI"></i><span id="abN"></span><kbd>F</kbd></div>
+  <div id="gads"><div id="gSmoke" title="煙霧彈"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17 18z"/></svg><b id="nSmoke"></b><kbd>G</kbd></div><div id="gFlash" title="閃光彈"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.500 15.500l2.900 2.900M18.400 5.600l-2.900 2.900M8.500 15.500l-2.900 2.900"/><circle cx="12" cy="12" r="2.500"/></svg><b id="nFlash"></b><kbd>T</kbd></div></div>
+  <div id="gun"><div id="wN"></div><div><b id="amN"></b><span id="amM"></span></div><div id="rl" class="bar"><i id="rlB"></i></div></div>
+  <button id="bPause" aria-label="暫停">II</button>
+  <div id="btns"><button id="bFire" aria-label="射擊"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button><button id="bAb"><span id="bAbT"></span></button><button id="bJump" aria-label="跳">跳</button><button id="bSwap" aria-label="換槍">換槍</button><button id="bAds" aria-label="瞄準鏡">瞄準</button><button id="bReload" aria-label="換彈">換彈</button><button id="bSmoke" aria-label="煙霧彈"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.9A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17 18z"/></svg><b></b></button><button id="bFlash" aria-label="閃光彈"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.9 2.9M15.500 15.500l2.900 2.900M18.400 5.600l-2.900 2.900M8.500 15.500l-2.900 2.900"/><circle cx="12" cy="12" r="2.500"/></svg><b></b></button><button id="bUse">按住</button></div>
+</div>
+<div id="fade"></div>
+
+<section id="load" class="scr"><div><h1>NEON GRID <b>2.0</b></h1><div class="bar"><i id="loadB"></i></div><p id="loadT">載入中</p></div></section>
+
+<section id="menu" class="scr hide"><div class="home">
+  <h1>NEON GRID <b>2.0</b></h1><p class="tag">你贏的每一場，都在教它怎麼取代你。</p>
+  <button data-go="story" class="big">故事模式<small id="storyS">第 1 章　雨巷訊號</small></button>
+  <button data-go="versus" class="big">多人對戰<small>小隊對抗：和機器人練習</small></button>
+  <div class="row"><button data-go="ops">角色</button><button data-go="settings">設定</button><button data-go="help">操作說明</button></div>
+</div></section>
+<section id="story" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>故事模式</h2></header><div id="diffs" class="seg"></div><p id="diffD" class="dim"></p><div id="chaps"></div></div></section>
+<section id="versus" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>小隊對抗</h2></header><p class="dim">4 對 4，先拿 40 次擊倒的一隊獲勝。目前隊友和對手都是機器人，真人連線會在下一階段加入。</p><h3>選擇角色</h3><div id="pick"></div><h3>機器人強度</h3><div id="diffs2" class="seg"></div><button id="goTdm" class="pri">開始</button></div></section>
+<section id="ops" class="scr hide"><div class="card wide"><header><button data-go="menu" class="back">返回</button><h2>角色</h2></header><div id="opsL"></div></div></section>
+<section id="settings" class="scr hide"><div class="card"><header><button class="back" id="setBack">返回</button><h2>設定</h2></header><div id="setL"></div></div></section>
+<section id="help" class="scr hide"><div class="card"><header><button data-go="menu" class="back">返回</button><h2>操作說明</h2></header>
+  <div class="pc"><dl><dt>W A S D</dt><dd>移動</dd><dt>Shift</dt><dd>衝刺</dd><dt>空白鍵</dt><dd>跳。走向矮牆會自動翻越</dd><dt>左鍵／右鍵</dt><dd>射擊／瞄準</dd><dt>R</dt><dd>換彈（打完會自動換）</dd><dt>1 2 3、滾輪、Q</dt><dd>換武器</dd><dt>F</dt><dd>角色技能</dd><dt>G／T</dt><dd>煙霧彈／閃光彈（按住看落點，放開丟出）</dd><dt>E</dt><dd>互動（按住）</dd><dt>Esc</dt><dd>暫停</dd></dl></div>
+  <div class="tc"><dl><dt>左半邊</dt><dd>按住任何位置拖曳就能移動，往前推到底會衝刺</dd><dt>右半邊</dt><dd>拖曳轉動視角</dd><dt>射擊</dt><dd>按住準心圖示，按著拖曳可以邊射擊邊轉視角。想自動射擊可在設定打開「自動開火」</dd><dt>技能</dt><dd>亮起時可以使用</dd><dt>煙霧／閃光</dt><dd>按住拖曳看落點，放開丟出。煙霧擋住雙方視線，閃光爆開時別正對著它</dd><dt>矮牆</dt><dd>直接走過去就會翻越</dd><dt>按鍵位置</dt><dd>可在設定裡拖曳成自己順手的配置</dd></dl></div></div></section>
+<section id="pause" class="scr hide"><div class="card sm"><h2>暫停</h2><button id="resume" class="pri">繼續</button><button id="retry">從檢查點重來</button><button data-go="settings">設定</button><button id="quit">回主選單</button></div></section>
+<section id="dead" class="scr hide"><div class="card sm"><h2>倒下了</h2><p id="deadT" class="dim"></p><button id="again" class="pri">從檢查點重來</button><button id="easier">降低難度再試</button></div></section>
+<section id="end" class="scr hide"><div class="card"><h2 id="endT"></h2><p id="endD"></p><dl id="endS"></dl><button id="endA" class="pri"></button><button id="endQ">回主選單</button></div></section>
+<div id="rot"><div>請把手機轉成橫向<small>畫面比較寬，按鍵也不會擠在一起</small></div></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>

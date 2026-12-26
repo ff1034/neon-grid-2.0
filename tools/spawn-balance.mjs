@@ -1,0 +1,3 @@
+import L from '../src/levels/ch01.js'; import {World} from '../src/sim/world.js';
+const V=JSON.parse(process.argv[2]),E=-Math.PI/2;L.spawns=[...V.w.map(p=>[p[0],0,p[1],E,1]),...V.e.map(p=>[p[0],0,p[1],-E,2]),[22,0,27,0,0],[22,0,-26,Math.PI,0]];
+let d=[0,0],W=[0,0,0];for(let i=0;i<40;i++){const w=new World({level:L,mode:'tdm',diff:'normal',op:'seven'});w.me.ai=w.newAI({alert:true});w.control=()=>{};for(let k=0;k<60*482&&!w.over;k++)w.update(1/60,{mx:0,mz:0,yaw:0,pitch:0});W[w.over.team]++;d[0]+=w.teams[0];d[1]+=w.teams[1];}console.log(V.n,'wins',W[1]+':'+W[2],'avg',(d[0]/40).toFixed(1),(d[1]/40).toFixed(1));

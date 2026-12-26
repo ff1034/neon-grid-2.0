@@ -1,0 +1,5 @@
+// 查某一點會不會卡住玩家：從該點朝 16 個方向走 3 秒，看最遠走多遠；再看找路結果
+import { World } from '../src/sim/world.js'; import { OPS, DIFFS } from '../src/sim/data.js'; import ch01 from '../src/levels/ch01.js';
+const [x, y, z] = (process.argv[2] || '-25.5,3.1,-12.6').split(',').map(Number), W = new World({ level: ch01, mode: 'story', diff: 'story', op: 'ghost', emit() { } }), me = W.me; for (const a of W.actors.slice()) if (a.foe) W.remove(a);
+const r = []; for (let k = 0; k < 16; k++) { Object.assign(me.pos, { x, y, z }); Object.assign(me.vel, { x: 0, y: 0, z: 0 }); let far = 0; for (let i = 0; i < 180; i++) { me.hp = 100; W.update(1 / 60, { sw: null, yaw: k * Math.PI / 8, pitch: 0, mx: 0, mz: -1, fire: false, jump: false }); far = Math.max(far, Math.hypot(me.pos.x - x, me.pos.z - z)); } r.push(+far.toFixed(1)); }
+console.log('各方向最遠', r.join(' ')); const p = W.nav.path({ x, y, z }, { x: 30, y: 0, z: 9 }); console.log('路徑節點', p.length, p.slice(0, 6).map(n => [n.x, +n.y.toFixed(1), n.z].join('/')).join('  ')); console.log('附近補給', JSON.stringify(W.items.filter(i => Math.hypot(i.x - x, i.z - z) < 12)));

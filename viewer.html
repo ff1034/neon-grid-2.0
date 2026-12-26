@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEON GRID 2.0 角色檢視</title>
+<style>body{margin:0;background:#0b1018;color:#cfe3f5;font:14px system-ui,"Microsoft JhengHei"}canvas{display:block;width:100vw!important;height:100vh!important}#u{position:fixed;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:96vw}button{background:#16202e;color:inherit;border:1px solid #31475f;border-radius:6px;padding:8px 12px;font:inherit}button.on{background:#1f5d86}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/jsm/"}}</script>
+<div id="u"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ActorView, ViewModel, need, GUN_FILES, HOLD } from './src/gfx/actors.js';
+import { OPS, FOES, WEAPONS } from './src/sim/data.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement); R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.autoClear = false;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x101722); const c = new THREE.PerspectiveCamera(35, 1, .05, 60); c.position.set(0, 1.5, -6); const oc = new OrbitControls(c, R.domElement); oc.target.set(0, 1, 0);
+const es = new THREE.Scene(); es.background = new THREE.Color(0x1a2230); const pn = (x, y, z, w, h, col, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); }; pn(0, 6, 0, 6, 6, 0xdfe9ff, 3); pn(-6, 2, -3, 3, 5, 0xffe2c0, 3); pn(6, 1, 1, 1, 6, 0x30c0ff, 6); pn(-3, 1, 6, 1, 6, 0xff3090, 6); s.environment = new THREE.PMREMGenerator(R).fromScene(es, .03).texture; s.environmentIntensity = .9;
+const L = (x, y, z, col, i, sh) => { const l = new THREE.DirectionalLight(col, i); l.position.set(x, y, z); if (sh) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); l.shadow.bias = -.0004; } s.add(l); }; L(-2, 4, -4, 0xfff0dd, 2.4, 1); L(4, 2, -1, 0x43c8ff, 1.6); L(-3, 2, 4, 0xff3f98, 1.8);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b222c, roughness: .4 })); fl.receiveShadow = true; s.add(fl);
+const mk = (k, x, wi) => ({ foe: FOES[k], op: OPS[k], kind: k, team: 1, color: 0, wi: wi ?? FOES[k]?.wi ?? 0, pos: { x, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, alive: true, onGround: true, downT: 0, ws: WEAPONS.map(w => ({ ammo: w.mag, reload: 0 })), sw: 0, ai: { vis: true } });
+let V = [], vm = null, me = null; const st = window.V = { fp: false, move: 0, HOLD, c, oc, get views() { return V; }, get vm() { return vm; }, get me() { return me; } };
+st.show = async (names, wi) => { await need(['anims', ...names, ...GUN_FILES, ...GUN_FILES.map(n => n + '_low')]); V.forEach(v => v.dispose()); V = names.map((n, i) => new ActorView(s, mk(n, ((names.length - 1) / 2 - i) * 1.25, wi))); };
+st.first = async (op, wi) => { await need(['anims', op, ...GUN_FILES]); vm ||= new ViewModel(); vm.s.environment = s.environment; vm.s.environmentIntensity = .8; vm.setOp(OPS[op]); me = mk(op, 0, wi); st.fp = true; };
+const w = { id: 0 }; const size = () => { R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight); c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); if (vm) { vm.c.aspect = c.aspect; vm.c.updateProjectionMatrix(); } }; addEventListener('resize', size); size();
+st.step = dt => { oc.update(); for (const v of V) { v.a.vel.z = -st.move; v.update(dt); } size(); R.clear(); R.render(s, c); if (st.fp && vm) { vm.update(dt, me, WEAPONS[me.wi], { x: 0, y: 0 }); R.clearDepth(); R.render(vm.s, vm.c); } };
+const ck = new THREE.Clock(); R.setAnimationLoop(() => { if (!st.stop) st.step(Math.min(.05, ck.getDelta())); });
+const b = (t, f) => { const e = document.createElement('button'); e.textContent = t; e.onclick = f; document.querySelector('#u').append(e); };
+b('玩家角色', () => { st.fp = false; st.show(Object.keys(OPS)); }); b('敵人', () => { st.fp = false; st.show(Object.keys(FOES)); }); b('站立', () => st.move = 0); b('走', () => st.move = 1.6); b('跑', () => st.move = 5.2); [0, 1, 2].forEach(i => b(WEAPONS[i].short, () => V.forEach(v => v.a.wi = i))); b('射擊', () => V.forEach(v => v.once('fire'))); b('換彈', () => V.forEach(v => v.once('reload', 1.8))); b('倒下／起來', () => V.forEach(v => { v.a.alive = !v.a.alive; v.a.alive ? v.up() : v.down(); })); for (const o of Object.values(OPS)) b('第一人稱：' + o.name, () => st.first(o.id, ((me?.wi ?? -1) + 1) % 3));
+if (!location.hash) st.show(Object.keys(OPS)).catch(e => document.title = e.message); window.__ready = 1;
+</script></html>

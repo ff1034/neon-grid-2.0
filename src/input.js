@@ -1,0 +1,35 @@
+// 操作：電腦鍵鼠與手機觸控都轉成同一份輸入。手機的重點是「少按鍵、不必精準」
+import { MOBILE } from './gfx/actors.js';
+const $ = s => document.querySelector(s);
+
+export class Input {
+  constructor(canvas, S) {
+    this.S = S; this.i = { mx: 0, mz: 0, yaw: 0, pitch: 0, sprint: false, jump: false, fire: false, reload: false, sw: null, ability: false, ads: false, use: false }; this.k = new Set(); this.look = { x: 0, y: 0 }; this.on = false; this.touch = MOBILE; this.nade = null; this.fireHeld = false; this.last = { x: 0, y: 0 };
+    addEventListener('keydown', e => { if (e.repeat || /INPUT/.test(e.target.tagName)) return; if (this.on && /^(Space|Tab|Arrow)/.test(e.code)) e.preventDefault(); this.k.add(e.code); if (!this.on) return; const i = this.i; if (e.code === 'Space') i.jump = true; else if (e.code === 'KeyR') i.reload = true; else if (e.code === 'KeyF') i.ability = true; else if (e.code === 'KeyG') this.nade = 'smoke'; else if (e.code === 'KeyT') this.nade = 'flash'; else if (/^Digit[123]$/.test(e.code)) i.sw = +e.code[5] - 1; else if (e.code === 'KeyQ') this.cycle(1); });
+    addEventListener('keyup', e => { this.k.delete(e.code); if ((e.code === 'KeyG' && this.nade === 'smoke') || (e.code === 'KeyT' && this.nade === 'flash')) this.release(); }); addEventListener('blur', () => { this.k.clear(); this.nade = null; this.mouse = this.right = false; });
+    canvas.addEventListener('mousedown', e => { if (!this.on || this.touch) return; if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.()?.catch?.(() => { }); return; } if (e.button === 0) this.mouse = true; if (e.button === 2) this.right = true; }); addEventListener('mouseup', e => { if (e.button === 0) this.mouse = false; if (e.button === 2) this.right = false; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('mousemove', e => { if (this.on && document.pointerLockElement === canvas) { this.look.x += e.movementX * .0021 * S.sens; this.look.y += e.movementY * .0021 * S.sens; } }); addEventListener('wheel', e => { if (this.on) this.cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    if (this.touch) this.setupTouch();
+  }
+  /** 按住瞄準、放開投出 */
+  release() { if (this.on && this.nade) this.i.throw = this.nade; this.nade = null; }
+  cycle(d) { const n = this.avail || [0, 1, 2], c = n.indexOf(this.wi || 0); this.i.sw = n[(c + d + n.length) % n.length]; }
+  setupTouch() {
+    document.body.classList.add('touch'); const pad = $('#pad'), st = $('#stick'), kn = $('#knob'), R = 58; this.jid = this.lid = null; const S = this.S;
+    pad.addEventListener('pointerdown', e => { if (!this.on) return; e.preventDefault(); const left = S.lefty ? e.clientX > innerWidth * .56 : e.clientX < innerWidth * .44; if (left && this.jid == null) { this.jid = e.pointerId; this.jx = e.clientX; this.jy = e.clientY; st.style.left = e.clientX + 'px'; st.style.top = e.clientY + 'px'; st.classList.add('on'); } else if (!left && this.lid == null) { this.lid = e.pointerId; this.lx = e.clientX; this.ly = e.clientY; this.lt = performance.now(); } try { pad.setPointerCapture(e.pointerId); } catch (x) { } });
+    pad.addEventListener('pointermove', e => { if (e.pointerId === this.jid) { let x = e.clientX - this.jx, y = e.clientY - this.jy; const L = Math.hypot(x, y); if (L > R * 1.5) { this.jx += x * (1 - R * 1.5 / L); this.jy += y * (1 - R * 1.5 / L); st.style.left = this.jx + 'px'; st.style.top = this.jy + 'px'; } const k = Math.min(1, R / (L || 1)); kn.style.transform = `translate(${x * k}px,${y * k}px)`; const m = Math.min(1, Math.max(0, L - 7) / (R - 7)), a = L || 1; this.i.mx = x / a * m; this.i.mz = -y / a * m; this.tsprint = L > R * 1.12 && y < -Math.abs(x) * .8; st.classList.toggle('run', this.tsprint); } else if (e.pointerId === this.lid) this.drag(e); });
+    const end = e => { if (e.pointerId === this.jid) { this.jid = null; this.i.mx = this.i.mz = 0; this.tsprint = false; st.classList.remove('on', 'run'); kn.style.transform = ''; } if (e.pointerId === this.lid) this.lid = null; }; for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, end);
+    const hold = (id, dn, up, drag) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('dn'); b._p = e.pointerId; this.lx = e.clientX; this.ly = e.clientY; b._x = e.clientX; b._y = e.clientY; dn(); try { b.setPointerCapture(e.pointerId); } catch (x) { } }); if (drag) b.addEventListener('pointermove', e => { if (e.pointerId === b._p) { this.lx = b._x; this.ly = b._y; this.drag(e); b._x = e.clientX; b._y = e.clientY; } }); const u = e => { if (e.pointerId !== b._p) return; b._p = null; b.classList.remove('dn'); up && up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); };
+    hold('#bFire', () => { this.fireHeld = true; }, () => { this.fireHeld = false; }, true); hold('#bAb', () => { this.i.ability = true; }, null, true); hold('#bJump', () => { this.i.jump = true; }, null, true); hold('#bSwap', () => this.cycle(1)); hold('#bAds', () => { this.tads = !this.tads; $('#bAds').classList.toggle('act', this.tads); }); hold('#bUse', () => { this.tuse = true; }, () => { this.tuse = false; }); for (const [id, k] of [['#bSmoke', 'smoke'], ['#bFlash', 'flash']]) hold(id, () => { this.nade = k; }, () => this.release(), true); hold('#bReload', () => { this.i.reload = true; });
+  }
+  /** 慢拖精準、快甩轉得多 */
+  drag(e) { const x = e.clientX - this.lx, y = e.clientY - this.ly; this.lx = e.clientX; this.ly = e.clientY; const sp = Math.hypot(x, y), acc = .62 + Math.min(1.25, sp / 16), k = .0052 * this.S.tsens * acc * (520 / Math.max(330, Math.min(innerWidth, innerHeight))) ** .5; this.look.x += x * k; this.look.y += y * k * .72; }
+  reset(yaw) { this.nade = this.i.throw = null; this.i.yaw = yaw; this.i.pitch = 0; this.mouse = this.right = this.fireHeld = this.tads = this.tuse = false; this.look.x = this.look.y = 0; $('#bAds')?.classList.remove('act'); }
+  /** assist: { slow, dyaw, dpitch, auto }，由主程式依準心附近的敵人算出 */
+  poll(assist, zoom) {
+    const i = this.i, k = this.k; const lx = this.look.x * assist.slow / zoom, ly = this.look.y * assist.slow / zoom * (this.S.inv ? -1 : 1); this.last.x = lx; this.last.y = ly; i.yaw -= lx; i.pitch = Math.max(-1.45, Math.min(1.45, i.pitch - ly)); i.yaw += assist.dyaw; i.pitch += assist.dpitch; this.look.x = this.look.y = 0;
+    if (this.touch) { i.sprint = !!this.tsprint; i.fire = this.fireHeld || assist.auto; i.ads = !!this.tads; i.use = !!this.tuse; if (this.jid == null && (k.has('KeyW') || k.has('KeyS') || k.has('KeyA') || k.has('KeyD'))) { i.mx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0); i.mz = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0); } else if (this.jid == null) i.mx = i.mz = 0; }
+    else { i.mx = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0); i.mz = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0); i.sprint = k.has('ShiftLeft') || k.has('ShiftRight'); i.fire = !!this.mouse; i.ads = !!this.right; i.use = k.has('KeyE'); }
+    return i;
+  }
+}

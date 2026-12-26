@@ -1,0 +1,3 @@
+import { gunshot, SOUNDS, rain, city, impulse, zap } from '../src/gfx/synth.js'; import { writeFileSync, mkdirSync } from 'fs'; const d = process.argv[2]; mkdirSync(d, { recursive: true }); const t = Date.now(); let bad = 0;
+const w = (n, ch) => { const x = ch[0]; for (const c of ch) if (c.some(v => !Number.isFinite(v) || Math.abs(v) > 1.001)) { bad++; console.log('壞掉', n); } writeFileSync(`${d}/${n}.f32`, Buffer.from(x.buffer, x.byteOffset, x.byteLength)); };
+['ar', 'sg', 'lr'].forEach((n, i) => w('0' + n, gunshot(i))); [0, 1, 2].forEach(i => w('1zap' + i, zap(i))); for (const k in SOUNDS) w('2' + k, SOUNDS[k](0)); w('9rain', rain(0)); w('9roof', rain(1)); w('9city', city()); w('9ir', impulse(1)); console.log('產生時間', Date.now() - t, 'ms，壞掉', bad);
