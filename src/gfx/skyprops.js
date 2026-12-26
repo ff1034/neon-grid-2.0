@@ -5,6 +5,7 @@ import { both, rng, haz } from './grid.js';
 import { ARENA_PROPS } from './arenaprops.js';
 import { SK, sub, sweep, globe } from './skyfx.js';
 import { SKY_WALLS } from './sky.js';
+import { DETAIL_PROPS } from './skydetail.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, H2 = PI / 2, WH = 0xd3d9dd, NV = 0x27405a, OR = 0xd8662a, DK = 0x22282f, GR = 0x5a6670, LT = 0x9aa3ab, ICE = 0x9fe0ff, AM = 0xffb040, VI = 0xb06bff;
 /** 局部座標：x 沿長邊，回傳 [長, 寬, 高, 局部轉世界, 角度] */
 const lay = (K, b) => { const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, ax = w >= d; if (b.y0 < .1) { K.at(x, .022, z); K.quad('decal', 0, 0, 0, w + .9, d + .9, D.ao, { rx: -H2 }); } K.at(x, b.y0, z, ax ? 0 : H2); return [ax ? w : d, ax ? d : w, b.y1 - b.y0, (p, q) => ax ? [x + p, z + q] : [x + q, z - p], ax ? 0 : H2]; };
@@ -13,7 +14,7 @@ const ry = s => s > 0 ? 0 : PI, LED = [0x40ff90, AM, ICE, 0xff5040];
 const bolts = (K, x, y, z, w, h, s) => both(p => both(q => K.cyl('steel', x + p * w / 2, y + q * h / 2, z, .022, .02, { axis: 'z', seg: 6, col: 0x6a7681 })));
 
 export const SKY_PROPS = {
-  ...ARENA_PROPS, ...SKY_WALLS,
+  ...ARENA_PROPS, ...SKY_WALLS, ...DETAIL_PROPS,
   /** 擋風板：黃燈條的那種。底座、斜撐、導流肋、把手、編號 */
   windwall(K, b) {
     const [L, W, H] = lay(K, b), n = max(1, round(L / 1.6)), w = L / n, tall = H > 1.8, id = 1 + abs(round(b.x0 * 3 + b.z0)) % 9; K.box('coat', 0, .09, 0, L, .18, W, { col: DK, b: .04 }); K.box('paint', 0, H / 2 + .06, 0, L - .1, H - .2, W * .3, { col: WH, b: .05 }); K.box('paint', 0, H - .06, 0, L, .13, W * .56, { col: NV, b: .05 }); K.box('neon', 0, H + .02, 0, L - .24, .045, .1, { col: AM, k: 2.4, b: 0 }); both(s => K.box('coat', s * (L / 2 - .08), H + .02, 0, .14, .09, .2, { col: DK, b: .02 }));
