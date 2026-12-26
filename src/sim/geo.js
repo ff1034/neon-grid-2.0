@@ -17,7 +17,9 @@ export class Terrain {
   /** level: { bounds:[x0,z0,x1,z1], boxes:[{x0,x1,y0,y1,z0,z1}], ramps:[…,dir] } */
   constructor(level) {
     this.b = level.bounds; this.boxes = level.boxes.filter(b => !b.ghost); this.ramps = level.ramps || [];
-    this.dynamic = [];   // 能量壁壘這類臨時障礙
+    this.dynamic = [];   // 能量壁壘這類臨時障礙（只擋子彈）
+    this.solid = [];     // 關著的門與閘：擋人也擋子彈
+    this.base = level.base ?? 0;   // 最底的地面高度；空中關卡是很深的負值，等於沒有地面
     this.grid = new Map();
     this.boxes.forEach(b => { for (let i = Math.floor((b.x0 - 1) / CELL); i <= Math.floor((b.x1 + 1) / CELL); i++) for (let j = Math.floor((b.z0 - 1) / CELL); j <= Math.floor((b.z1 + 1) / CELL); j++) { const k = i * 4096 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } });
   }
@@ -26,12 +28,13 @@ export class Terrain {
   blocked(x, y, z, lift = P.step, h = P.height, r = P.radius) {
     if (x - r < this.b[0] || x + r > this.b[2] || z - r < this.b[1] || z + r > this.b[3]) return true;
     for (const b of this.near(x, z)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + lift < b.y1 && y + h > b.y0) return true;
+    for (const b of this.solid) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && y + lift < b.y1 && y + h > b.y0) return true;
     for (const s of this.ramps) if (x > s.x0 - r * .5 && x < s.x1 + r * .5 && z > s.z0 - r * .5 && z < s.z1 + r * .5) { const g = rampH(s, x, z); if (g > y + lift && s.y0 < y + h && y < g) return true; }
     return false;
   }
   /** 腳下最高的可站面（不高於 y + lift） */
   ground(x, z, y, lift = P.step, r = P.radius * .7) {
-    let g = 0;
+    let g = this.base;
     for (const b of this.near(x, z)) if (b.y1 > g && b.y1 <= y + lift + 1e-4 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) g = b.y1;
     for (const s of this.ramps) if (x > s.x0 - .18 && x < s.x1 + .18 && z > s.z0 - .18 && z < s.z1 + .18) { const h = rampH(s, x, z); if (h > g && h <= y + lift + .15) g = h; }
     return g;
@@ -39,7 +42,7 @@ export class Terrain {
   /** 射線打到地形的距離；沒打到回傳 max。out 會填法線與材質 */
   ray(o, d, max, out = null, team = null) {
     let t = max, nx = 0, ny = 1, nz = 0, hit = null;
-    if (d.y < -1e-6) { const g = -o.y / d.y; if (g > 0 && g < t) { t = g; hit = 'ground'; } }
+    if (d.y < -1e-6) { const g = (this.base - o.y) / d.y; if (g > 0 && g < t) { t = g; hit = 'ground'; } }
     const test = b => {
       let t0 = 0, t1 = t, ax = -1, sg = 1;
       for (let k = 0; k < 3; k++) {
@@ -51,7 +54,7 @@ export class Terrain {
       if (ax >= 0 && t0 < t) { t = t0; nx = ax === 0 ? sg : 0; ny = ax === 1 ? sg : 0; nz = ax === 2 ? sg : 0; hit = b; }
     };
     for (const b of this.boxes) test(b);
-    for (const b of this.dynamic) if (b.team !== team) test(b);
+    for (const b of this.dynamic) if (b.team !== team) test(b); for (const b of this.solid) if (!b.see) test(b);
     for (const s of this.ramps) {
       let t0 = 0, t1 = t, ok = true;
       for (const q of ['x', 'z']) { if (Math.abs(d[q]) < 1e-9) { if (o[q] < s[q + '0'] || o[q] > s[q + '1']) ok = false; continue; } let a = (s[q + '0'] - o[q]) / d[q], c = (s[q + '1'] - o[q]) / d[q]; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); }
@@ -113,7 +116,7 @@ export class Nav {
     this.w = Math.floor((x1 - x0) / size); this.h = Math.floor((z1 - z0) / size); this.x0 = x0; this.z0 = z0;
     this.cells = new Array(this.w * this.h); this.nodes = [];
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
-      const x = x0 + (i + .5) * size, z = z0 + (j + .5) * size, ys = new Set([0]);
+      const x = x0 + (i + .5) * size, z = z0 + (j + .5) * size, ys = new Set(T.base < 0 ? [] : [0]);
       for (const b of T.near(x, z)) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) ys.add(b.y1);
       for (const s of T.ramps) if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) ys.add(rampH(s, x, z));
       const list = []; for (const y of ys) if (!T.blocked(x, y + .01, z, .45, 1.8, .38) && T.ground(x, z, y, .3, .05) <= y + .02) {   // 被地台蓋住的地面不算

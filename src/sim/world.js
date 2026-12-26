@@ -27,30 +27,31 @@ export class World {
     this.T = new Terrain(o.level);
     if (!navCache.has(o.level)) navCache.set(o.level, new Nav(this.T)); this.nav = navCache.get(o.level); this.nav.T = this.T;
     this.actors = []; this.items = []; this.zones = []; this.walls = []; this.nades = []; this.clouds = []; this.smokeAt = 0; this.time = 0; this.acc = 0; this.ids = 1; this.scan = { t: 0, team: 0 };
-    this.over = null; this.aiTurn = 0; this.stats = { shots: 0, hits: 0, heads: 0, downs: 0, deaths: 0, time: 0 };
+    this.over = null; this.aiTurn = 0; this.rings = []; this.can = null; this.cut = new Set(); this.sw = (o.level.switches || []).map(s => ({ ...s, prog: 0 })); this.wind = { k: 0, warn: false }; this.locked = o.mode === 'story' ? (o.level.locked || []).slice() : []; this.stats = { shots: 0, hits: 0, heads: 0, downs: 0, deaths: 0, time: 0 };
     const s = o.level.start; this.me = this.addPlayer(OPS[o.op] || OPS.seven, 1, s, true);
     if (o.mode === 'tdm') this.initTDM(); else { this.items = (o.level.items || []).map(i => ({ ...i, on: true })); this.step = -1; this.nextStep(); }
   }
-  base(team, pos) { return { id: this.ids++, team, pos: { x: pos[0], y: pos[1], z: pos[2] }, vel: { x: 0, y: 0, z: 0 }, yaw: pos[3] || 0, pitch: 0, onGround: true, alive: true, cd: 0, sw: 0, hitT: 99, wi: 0, spread: 0, abT: 0, fireT: 99, blind: 0 }; }
+  base(team, pos) { return { id: this.ids++, team, pos: { x: pos[0], y: pos[1], z: pos[2] }, vel: { x: 0, y: 0, z: 0 }, yaw: pos[3] || 0, pitch: 0, onGround: true, alive: true, safe: pos.slice(0, 3), zapT: 0, cd: 0, sw: 0, hitT: 99, wi: 0, spread: 0, abT: 0, fireT: 99, blind: 0 }; }
   addPlayer(op, team, pos, isMe = false) {
     const a = Object.assign(this.base(team, pos), { op, isMe, name: op.name, color: op.color, hpMax: op.hp, shMax: op.sh, hp: op.hp, sh: op.sh, speed: op.speed, ws: WEAPONS.map(w => ({ ammo: w.mag, reload: 0 })), score: 0, deaths: 0, protect: 0, nades: full(), nadeT: 0 });
     this.actors.push(a); this.emit('add', a); return a;
   }
   addFoe(kind, pos, opt = {}) {
     const f = FOES[kind], hp = Math.round(f.hp * this.D.foeHp);
-    const a = Object.assign(this.base(2, pos), { foe: f, kind, name: f.name, color: f.color, hpMax: hp, hp, shMax: f.sh, sh: f.sh, speed: f.speed, wi: f.wi, ws: WEAPONS.map(w => ({ ammo: 99, reload: 0 })), ai: this.newAI(opt), group: opt.group, noMantle: true });
+    const a = Object.assign(this.base(2, pos), { foe: f, kind, name: f.name, color: f.color, hpMax: hp, hp, shMax: f.sh, sh: f.sh, speed: f.speed, wi: f.wi, ws: WEAPONS.map(w => ({ ammo: 99, reload: 0 })), ai: this.newAI(opt), group: opt.group, noMantle: true, fly: f.fly, guard: f.guard || 0, inv: !!opt.inv, anchored: !!opt.anchored }); if (a.fly) { a.gy = a.pos.y; a.pos.y += 1.2; }
     this.actors.push(a); this.emit('add', a); return a;
   }
   newAI(o = {}) { return { state: o.alert ? 'hunt' : 'idle', home: null, path: [], pathT: rnd(0, .5), think: rnd(0, .3), seeT: 0, lost: 0, last: null, burst: 0, rest: rnd(.2, .8), aim: 0, ex: 0, ey: 0, side: Math.random() < .5 ? 1 : -1, sideT: 0, dash: 3, patrol: o.patrol, pi: 0, cover: 0 }; }
   remove(a) { const i = this.actors.indexOf(a); if (i >= 0) this.actors.splice(i, 1); this.emit('remove', a); }
-  eye(a) { return { x: a.pos.x, y: a.pos.y + P.eye, z: a.pos.z }; }
-  foesOf(t) { return this.actors.filter(a => a.team !== t && a.alive); }
+  eye(a) { return { x: a.pos.x, y: a.pos.y + (a.fly ? 1.2 : P.eye), z: a.pos.z }; }
+  foesOf(t) { return this.actors.filter(a => a.team !== t && a.alive && !a.calm); }
 
   /* ---------- 射擊 ---------- */
   trace(a, o, d, max) {
     const n = {}, tw = this.T.ray(o, d, max, n, a.team); let t = tw, hit = null, head = false;
     for (const b of this.actors) {
-      if (b === a || !b.alive || b.team === a.team) continue;
+      if (b === a || !b.alive || b.team === a.team || b.calm) continue;
+      if (b.fly) { const x = o.x - b.pos.x, y = o.y - b.pos.y - 1.25, z = o.z - b.pos.z, B = x * d.x + y * d.y + z * d.z, q = B * B - (x * x + y * y + z * z - .23); if (q >= 0) { const k = -B - Math.sqrt(q); if (k > 0 && k < t) { t = k; hit = b; head = false; } } continue; }
       // 身體是直立圓柱（半徑 .38），頭是上方的球
       const ox = o.x - b.pos.x, oz = o.z - b.pos.z, A = d.x * d.x + d.z * d.z, B = ox * d.x + oz * d.z, C = ox * ox + oz * oz - .145, q = B * B - A * C;
       if (q >= 0 && A > 1e-9) { const k = (-B - Math.sqrt(q)) / A; if (k > 0 && k < t) { const y = o.y + d.y * k - b.pos.y; if (y > 0 && y < 1.52) { t = k; hit = b; head = false; } } }
@@ -66,7 +67,8 @@ export class World {
       const an = w.pellets > 1 ? i * 2.4 : rnd(0, 6.28), rr = w.pellets > 1 ? sp * Math.sqrt((i + .3) / w.pellets) : sp * Math.sqrt(Math.random());
       const d = aimDir(a.yaw + Math.cos(an) * rr / Math.max(.3, Math.cos(a.pitch)), a.pitch + Math.sin(an) * rr), r = this.trace(a, o, d, w.range);
       ends.push({ x: o.x + d.x * r.t, y: o.y + d.y * r.t, z: o.z + d.z * r.t, hit: !!r.hit, n: r.n });
-      if (r.hit) { const e = sum.get(r.hit) || { d: 0, head: false }; e.d += dmgAt(w, r.t) * (r.head ? w.head : 1) * mul; e.head ||= r.head; sum.set(r.hit, e); }
+      if (r.hit && this.guarded(r.hit, a, o.y + d.y * r.t)) { r.hit.guard -= dmgAt(w, r.t) * mul; ends[ends.length - 1].block = true; this.emit('block', { a, t: r.hit, broke: r.hit.guard <= 0 }); this.alert(r.hit, a.pos); }
+      else if (r.hit) { const e = sum.get(r.hit) || { d: 0, head: false }; e.d += dmgAt(w, r.t) * (r.head ? w.head : 1) * mul; e.head ||= r.head; sum.set(r.hit, e); }
     }
     a.fireT = 0; a.protect = 0; if (!a.foe) a.spread = Math.min(.03, a.spread + .0035);
     this.emit('shot', { a, w, wi: a.wi, ends });
@@ -74,9 +76,12 @@ export class World {
     for (const b of this.actors) if (b.ai && b.team !== a.team && b.ai.state === 'idle' && dist2(a.pos, b.pos) < 28) this.alert(b, a.pos);
     for (const [t, e] of sum) this.damage(t, e.d, a, e.head);
   }
+  /** 盾兵：正面打不進去；繞背、打腳、閃到他，或把盾打壞都行 */
+  guarded(t, a, y) { if (!(t.guard > 0) || t.blind > 0 || y - t.pos.y < .42) return false; const x = a.pos.x - t.pos.x, z = a.pos.z - t.pos.z, L = Math.hypot(x, z) || 1; return (-Math.sin(t.yaw) * x - Math.cos(t.yaw) * z) / L > .5; }
   damage(t, d, a, head = false) {
-    if (!t.alive || t.protect > 0) { if (t.alive) this.emit('hit', { a, t, d: 0 }); return; }
-    if (t.team === 1 && this.mode === 'story') d *= this.D.take;
+    if (!t.alive || t.calm || t.protect > 0 || t.inv) { if (t.alive) this.emit('hit', { a, t, d: 0 }); return; }
+    if (t.team === 1 && this.mode === 'story') d *= this.D.take * (t.ally ? .4 : 1);
+    if (t.foe?.yield && t.hp + t.sh - d <= t.hpMax * t.foe.yield) { t.hp = Math.max(1, t.hpMax * t.foe.yield | 0); t.sh = 0; t.calm = true; t.vel.x = t.vel.z = 0; t.dash = null; this.emit('hit', { a, t, d, head, kill: true }); this.emit('yield', t); if (a?.isMe) this.stats.downs++; return; }
     const s = Math.min(t.sh, d); t.sh -= s; t.hp -= d - s; t.hitT = 0;
     const kill = t.hp <= 0; this.emit('hit', { a, t, d, head, kill, shield: s > 0, broke: s > 0 && t.sh <= 0 });
     if (t.ai) this.alert(t, a ? a.pos : t.pos, true);
@@ -87,9 +92,9 @@ export class World {
   }
   down(t, a) {
     t.hp = 0; t.alive = false; t.downT = 0; t.vel.x = t.vel.z = 0; this.emit('down', { t, a });
-    if (a && a.isMe) this.stats.downs++; if (t.isMe) this.stats.deaths++;
+    if (a && a.isMe) this.stats.downs++; if (this.S?.type === 'score' && t.foe && a?.team === 1) this.st.score = (this.st.score || 0) + 1; if (t.isMe) this.stats.deaths++;
     if (this.mode === 'tdm') { if (a && !this.over) { a.score++; this.teams[a.team - 1]++; if (this.teams[a.team - 1] >= TDM.score) this.finish(a.team); } t.deaths++; t.respawn = TDM.respawn; }
-    else if (t.foe && Math.random() < (t.foe.boss ? 1 : .4)) this.items.push({ type: 'med', x: t.pos.x, y: t.pos.y, z: t.pos.z, on: true, drop: true });
+    else if (t.foe && Math.random() < (t.foe.boss ? 1 : t.fly ? .15 : .4)) this.items.push({ type: 'med', x: t.pos.x, y: t.fly ? t.gy : t.pos.y, z: t.pos.z, on: true, drop: true });
   }
   alert(b, pos, hurt = false) { const i = b.ai; i.last = { ...pos }; i.lost = 0; if (hurt) i.cover = Math.max(i.cover, Math.random() < .35 ? 1.6 : 0); if (i.state === 'idle') { i.state = 'hunt'; this.emit('alert', b); for (const c of this.actors) if (c.ai && c !== b && c.team === b.team && c.ai.state === 'idle' && c.alive && dist2(c.pos, b.pos) < 14) { c.ai.state = 'hunt'; c.ai.last = { ...pos }; } } }
 
@@ -135,6 +140,7 @@ export class World {
     let L = Math.hypot(i.mx, i.mz), k = L > 1 ? 1 / L : 1; const v = a.speed * (a.sprint ? 1.38 : 1) * (a.ads ? .62 : 1), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
     let wx = (i.mx * c - i.mz * s) * k * v, wz = (-i.mx * s - i.mz * c) * k * v;
     if (a.dash) { wx = a.dash.x * 42; wz = a.dash.z * 42; a.vel.x = wx; a.vel.z = wz; a.dash.t -= dt; if (a.dash.t <= 0) { a.dash = null; a.vel.x *= .2; a.vel.z *= .2; } }
+    if (a.isMe && this.wind.k > 0 && this.exposed(a)) { wx += this.level.wind.dir[0] * this.level.wind.f * this.wind.k; wz += this.level.wind.dir[1] * this.level.wind.f * this.wind.k; }
     move(a, this.T, wx, wz, i.jump, dt);
     if (i.sw != null && i.sw !== a.wi && WEAPONS[i.sw] && !(this.locked && this.locked.includes(i.sw))) { st.reload = 0; a.wi = i.sw; a.sw = .4; this.emit('switch', a); return; }
     if (i.ability) this.ability(a, i.mx, i.mz); if (i.throw) this.throwNade(a, i.throw);
@@ -154,16 +160,17 @@ export class World {
   /* ---------- AI（敵人與對戰機器人共用） ---------- */
   think(a, dt) {
     const I = a.ai, F = a.foe || { pref: a.wi === 1 ? 6 : a.wi === 2 ? 32 : 16, burst: [4, 8], rest: [.35, .9], skill: .9, dmg: 1, rate: 0, aimT: a.wi === 2 ? .5 : 0 }, D = this.D, e = this.eye(a);
+    if (a.calm) { a.vel.x = a.vel.z = 0; move(a, this.T, 0, 0, false, dt); return; }
     let mx = 0, mz = 0, face = null; I.think -= dt; I.pathT -= dt; I.sideT -= dt; I.cover -= dt; I.dash -= dt; I.rest -= dt;
     // 被閃到：看不見、不能開火，抱著頭亂晃
-    if (a.blind > 0) { I.vis = false; I.target = null; I.seeT = 0; I.burst = 0; I.aim = 0; I.hide = null; a.dash = null; const w = this.time * 1.7 + a.id * 2; a.yaw = wrap(a.yaw + Math.sin(w * 1.3) * 1.8 * dt); a.pitch += (-.35 - a.pitch) * Math.min(1, dt * 5); const x = Math.sin(w) * a.speed * .28, z = Math.cos(w * .8) * a.speed * .28; const edge = a.pos.y > 1 && a.pos.y - this.T.ground(a.pos.x + x * .3, a.pos.z + z * .3, a.pos.y) > .9; move(a, this.T, edge ? 0 : x, edge ? 0 : z, false, dt); return; }
+    if (a.blind > 0) { I.vis = false; I.target = null; I.seeT = 0; I.burst = 0; I.aim = 0; I.hide = null; a.dash = null; const w = this.time * 1.7 + a.id * 2; a.yaw = wrap(a.yaw + Math.sin(w * 1.3) * 1.8 * dt); a.pitch += (-.35 - a.pitch) * Math.min(1, dt * 5); const x = Math.sin(w) * a.speed * .28, z = Math.cos(w * .8) * a.speed * .28; if (a.fly) return this.flyMove(a, x, z, dt); const edge = (a.pos.y > 1 || this.T.base < 0) && a.pos.y - this.T.ground(a.pos.x + x * .3, a.pos.z + z * .3, a.pos.y) > .9; move(a, this.T, edge ? 0 : x, edge ? 0 : z, false, dt); return; }
     if (I.think <= 0) {
       I.think = rnd(.14, .24); let best = null, bs = 1e9; const f = aimDir(a.yaw, 0);
-      for (const t of this.actors) { if (t.team === a.team || !t.alive) continue; const d = dist2(t.pos, a.pos); if (d > 62) continue; const front = ((t.pos.x - a.pos.x) * f.x + (t.pos.z - a.pos.z) * f.z) / (d || 1);
+      for (const t of this.actors) { if (t.team === a.team || !t.alive || t.calm) continue; const d = dist2(t.pos, a.pos); if (d > (a.ally ? 30 : 62)) continue; const front = ((t.pos.x - a.pos.x) * f.x + (t.pos.z - a.pos.z) * f.z) / (d || 1);
         if (I.state === 'idle' && (front < .25 || d > (F.pref > 30 ? 50 : 30)) && d > 5) continue; if (!this.sees(e, { x: t.pos.x, y: t.pos.y + 1.3, z: t.pos.z }, a.team)) continue; if (d < bs) { bs = d; best = t; } }
       if (best) { if (I.target !== best) { I.seeT = 0; I.ex = rnd(-.09, .09); I.ey = rnd(-.04, .04); } I.target = best; I.vis = true; I.lost = 0; this.alert(a, best.pos); } else I.vis = false;
     }
-    const t = I.target; if (t && !t.alive) { I.target = null; I.vis = false; }
+    const t = I.target; if (t && (!t.alive || t.calm)) { I.target = null; I.vis = false; }
     if (!I.vis) I.lost += dt;
     if (t && t.alive && I.vis) {
       I.seeT += dt; const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z, d = Math.hypot(dx, dz) || .01; face = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(t.pos.y + 1.15 - e.y, d) };
@@ -173,35 +180,48 @@ export class World {
       const fwd = d > F.pref * 1.25 ? 1 : d < F.pref * .6 ? -.8 : 0, sd = F.pref > 30 ? (I.sideT > 1.6 ? .5 : 0) : .7;
       if (fwd > 0 && d > 6) { const g = this.walkTo(a, t.pos, dt); mx = g.x + dz / d * I.side * .25; mz = g.z - dx / d * I.side * .25; } else { mx = dx / d * fwd + dz / d * I.side * sd; mz = dz / d * fwd - dx / d * I.side * sd; I.path = []; }
       if (I.cover > 0) { if (!I.hide) I.hide = this.findCover(a, t); if (I.hide) { const g = this.walkTo(a, I.hide, dt); mx = g.x; mz = g.z; } } else I.hide = null;
-      if (F.dash && I.dash <= 0 && d < 16 && d > 4) { I.dash = F.dash; const s = I.side * .8; let x = dx / d + dz / d * s, z = dz / d - dx / d * s; const L = Math.hypot(x, z); a.dash = { x: x / L, z: z / L, t: .15 }; this.emit('ability', a); }
+      if (F.ring) { I.ring = (I.ring ?? 3) - dt; if (I.ring <= 0 && d < 24) { I.ring = F.ring; this.rings.push({ x: a.pos.x, y: a.pos.y, z: a.pos.z, r: -9 * .95, max: 21, a, hit: false }); this.emit('ring', { a, pos: { ...a.pos } }); } }
+      if (F.dash && I.dash <= 0 && d < (F.pref > 20 ? 40 : 16) && d > 4) { I.dash = F.dash; const s = I.side * .8; let x = dx / d + dz / d * s, z = dz / d - dx / d * s; const L = Math.hypot(x, z); a.dash = { x: x / L, z: z / L, t: .15 }; this.emit('ability', a); }
       if (a.nades && a.nadeT <= 0 && !I.burst && Math.random() < dt * .22) { const kind = a.hp < a.hpMax * .5 ? 'smoke' : d > 7 && d < 15 ? 'flash' : null; if (kind) this.throwNade(a, kind, face.yaw, kind === 'smoke' ? -.35 : clamp(.5 * Math.asin(Math.min(1, NG * d / THROW ** 2)) - .13 + (t.pos.y - a.pos.y) / d * .8, -.5, 1)); }
       // 開火：要有射擊名額（同時開火的敵人有上限）、有反應時間
       const ready = I.seeT > D.react + (F.boss ? 0 : .15) && Math.abs(wrap(face.yaw - a.yaw)) < .22;
       if (ready && I.rest <= 0 && I.burst <= 0 && this.token(a)) { I.burst = Math.round(rnd(F.burst[0], F.burst[1] + .49)); I.aim = F.aimT || 0; if (I.aim) this.emit('telegraph', { a, t: I.aim }); }
       if (I.burst > 0) {
         if (I.aim > 0) { I.aim -= dt; mx = mz = 0; if (I.aim > .25) { I.ex *= .9; I.ey *= .9; } }
-        else if (a.cd <= 0) { const w = WEAPONS[a.wi]; if (!a.foe) { const st = a.ws[a.wi]; if (st.reload > 0) I.burst = 0; else { st.ammo--; if (st.ammo <= 0) st.reload = w.reload; } } if (I.burst > 0) { a.cd = 1 / (F.rate || w.rate); this.shoot(a, F.dmg, w.pellets > 1 ? w.spread * 1.15 : .006); if (--I.burst <= 0) I.rest = rnd(F.rest[0], F.rest[1]); } }
+        else if (a.cd <= 0) { const w = WEAPONS[a.wi]; if (!a.foe) { const st = a.ws[a.wi]; if (st.reload > 0) I.burst = 0; else { st.ammo--; if (st.ammo <= 0) st.reload = w.reload; } } if (I.burst > 0) { a.cd = 1 / (F.rate || w.rate); this.shoot(a, a.ally ? .5 : F.dmg, w.pellets > 1 ? w.spread * 1.15 : .006); if (--I.burst <= 0) I.rest = rnd(F.rest[0], F.rest[1]); } }
       }
     } else {
       I.burst = 0; I.aim = 0;
       // 對戰：沒有線索就往某個對手附近走，不會整場各走各的
-      if (I.state === 'hunt' && a.op && (!I.last || I.lost > 5)) { const L = this.foesOf(a.team), q = L[Math.random() * L.length | 0]; if (q) { I.last = { x: q.pos.x + rnd(-6, 6), y: q.pos.y, z: q.pos.z + rnd(-6, 6) }; I.lost = 0; } }
-      if (I.state === 'hunt' && I.last) { const g = this.walkTo(a, I.last, dt); mx = g.x; mz = g.z; if (g.done || I.lost > 7) { if (a.foe && this.mode === 'story' && I.hunter) I.last = { ...this.me.pos }; else { const n = this.nav.nodes[Math.random() * this.nav.nodes.length | 0], h = this.nav.nearest(a.pos); if (h && n.comp === h.comp && dist2(n, a.pos) < (a.foe ? 18 : 60)) { I.last = { x: n.x, y: n.y, z: n.z }; I.lost = 0; } } } }
+      if (a.ally) { const m = this.me, d = dist2(m.pos, a.pos); if (d > 26 && m.onGround) this.toMe(a); else if (d > 4.5) { const g = this.walkTo(a, m.pos, dt); mx = g.x; mz = g.z; } }
+      else if (I.state === 'hunt' && a.op && (!I.last || I.lost > 5)) { const L = this.foesOf(a.team), q = L[Math.random() * L.length | 0]; if (q) { I.last = { x: q.pos.x + rnd(-6, 6), y: q.pos.y, z: q.pos.z + rnd(-6, 6) }; I.lost = 0; } }
+      if (a.ally) { /* 隊友只跟著你，不自己去找敵人 */ }
+      else if (I.state === 'hunt' && I.last) { const g = this.walkTo(a, I.last, dt); mx = g.x; mz = g.z; if (g.done || I.lost > 7) { if (a.foe && this.mode === 'story' && I.hunter) I.last = { ...this.me.pos }; else { const n = this.nav.nodes[Math.random() * this.nav.nodes.length | 0], h = this.nav.nearest(a.pos); if (h && n.comp === h.comp && dist2(n, a.pos) < (a.foe ? 18 : 60)) { I.last = { x: n.x, y: n.y, z: n.z }; I.lost = 0; } } } }
       else if (I.patrol) { const q = I.patrol[I.pi % I.patrol.length], g = this.walkTo(a, { x: q[0], y: q[1], z: q[2] }, dt); mx = g.x * .4; mz = g.z * .4; if (g.done) I.pi++; }
       if (mx || mz) face = { yaw: Math.atan2(-mx, -mz), pitch: 0 };
     }
     if (face) { const r = (F.boss ? 7 : 4.6) * dt; a.yaw = wrap(a.yaw + clamp(wrap(face.yaw + (I.vis ? I.ex : 0) - a.yaw), -r, r)); a.pitch += clamp(face.pitch + (I.vis ? I.ey : 0) - a.pitch, -r, r); }
     for (const b of this.actors) if (b !== a && b.alive && b.team === a.team) { const x = a.pos.x - b.pos.x, z = a.pos.z - b.pos.z, d = Math.hypot(x, z); if (d < 1.3 && d > .01) { mx += x / d * .7; mz += z / d * .7; } }
-    const L = Math.hypot(mx, mz), k = L > 1 ? 1 / L : 1; let wx = mx * k * a.speed, wz = mz * k * a.speed;
+    if (a.anchored) mx = mz = 0; const L = Math.hypot(mx, mz), k = L > 1 ? 1 / L : 1; let wx = mx * k * a.speed, wz = mz * k * a.speed; if (a.fly) return this.flyMove(a, wx, wz, dt);
     if (a.dash) { wx = a.vel.x = a.dash.x * 38; wz = a.vel.z = a.dash.z * 38; if ((a.dash.t -= dt) <= 0) { a.dash = null; a.vel.x = a.vel.z = 0; } }
     // 不要自己走下高台
-    else if (I.vis && a.pos.y > 1 && L > .1 && a.pos.y - this.T.ground(a.pos.x + wx / a.speed * .8, a.pos.z + wz / a.speed * .8, a.pos.y) > .9) { wx = wz = 0; I.sideT = 0; }
+    else if ((I.vis && a.pos.y > 1 || this.T.base < 0) && L > .1 && a.pos.y - this.T.ground(a.pos.x + wx / a.speed * .8, a.pos.z + wz / a.speed * .8, a.pos.y) > .9) { wx = wz = 0; I.sideT = 0; }
     move(a, this.T, wx, wz, false, dt);
     if (a.bumped && L > .3) { I.stuck = (I.stuck || 0) + dt; if (I.stuck > .5) { I.stuck = 0; I.path = []; I.pathT = 0; I.side = -I.side; } } else I.stuck = 0;
   }
+  /** 飛行：貼著地形浮在頭頂高度，撞牆就滑開 */
+  flyMove(a, wx, wz, dt) {
+    const p = a.pos, v = a.vel, T = this.T, k = Math.min(1, dt * 4), ok = (x, z) => !T.blocked(x, p.y + .75, z, 0, .95, .38); v.x += (wx - v.x) * k; v.z += (wz - v.z) * k; a.bumped = false;
+    if (ok(p.x + v.x * dt, p.z)) p.x += v.x * dt; else { v.x *= -.3; a.bumped = true; } if (ok(p.x, p.z + v.z * dt)) p.z += v.z * dt; else { v.z *= -.3; a.bumped = true; }
+    const g = T.ground(p.x, p.z, p.y + .2); if (g > T.base - 1 && (T.base >= 0 || g > T.base + 1)) a.gy = g; p.y += (a.gy + 1.25 + Math.sin(this.time * 2.3 + a.id * 1.7) * .22 - p.y) * Math.min(1, dt * 3); a.onGround = true;
+    if (a.bumped) { a.ai.side = -a.ai.side; a.ai.sideT = .6; }
+  }
+  /** 隊友落後太多就出現在你附近 */
+  toMe(a) { const n = this.nav.nearest(this.me.pos); if (!n) return; const m = this.nav.nearest({ x: this.me.pos.x + Math.sin(this.me.yaw) * 3, y: this.me.pos.y, z: this.me.pos.z + Math.cos(this.me.yaw) * 3 }, n.comp) || n; Object.assign(a.pos, { x: m.x, y: m.y, z: m.z }); a.ai.path = []; a.vel.x = a.vel.z = 0; }
+  addAlly(id) { if (this.actors.some(a => a.ally && a.op.id === id)) return; const a = this.addPlayer(OPS[id], 1, [this.me.pos.x, this.me.pos.y, this.me.pos.z, this.me.yaw]); a.ally = true; a.ai = this.newAI({ alert: true }); this.toMe(a); }
   token(a) { if (a.foe?.boss || this.mode === 'tdm') return true; let n = 0; for (const b of this.actors) if (b !== a && b.ai && b.alive && b.foe && b.ai.burst > 0) n++; return n < this.D.tokens; }
   walkTo(a, p, dt) {
-    const I = a.ai; if (I.pathT <= 0 && (!I.path.length || !I.pathTo || Math.hypot(I.pathTo.x - p.x, I.pathTo.z - p.z) > 2.5)) { I.pathT = rnd(.5, .9); if (this.aiTurn < 2) { this.aiTurn++; I.path = this.nav.path(a.pos, p); I.pathTo = { ...p }; } else I.pathT = .05; }
+    const I = a.ai; const from = a.fly ? { x: a.pos.x, y: a.gy, z: a.pos.z } : a.pos; if (I.pathT <= 0 && (!I.path.length || !I.pathTo || Math.hypot(I.pathTo.x - p.x, I.pathTo.z - p.z) > 2.5)) { I.pathT = rnd(.5, .9); if (this.aiTurn < 2) { this.aiTurn++; I.path = this.nav.path(from, p); I.pathTo = { ...p }; } else I.pathT = .05; }
     while (I.path.length && Math.hypot(I.path[0].x - a.pos.x, I.path[0].z - a.pos.z) < .45) I.path.shift();
     if (!I.path.length) return { x: 0, z: 0, done: dist2(a.pos, p) < 2 || (I.pathTo && I.pathT > 0) }; const n = I.path[0], x = n.x - a.pos.x, z = n.z - a.pos.z, L = Math.hypot(x, z) || 1; return { x: x / L, z: z / L, done: false };
   }
@@ -209,23 +229,50 @@ export class World {
 
   /* ---------- 任務 ---------- */
   nextStep() {
+    if (this.S?.type === 'score') for (const a of this.actors.slice()) if (a.foe && a.alive) this.remove(a);
     this.step++; const S = this.level.mission[this.step]; if (!S) { this.finish(1); return; }
-    this.S = S; this.st = { t: 0, prog: 0, wave: 0, idle: 0 }; if (S.cp) this.cp = S.cp;
+    this.S = S; this.st = { t: 0, prog: 0, wave: 0, idle: 0, score: 0, next: 0, pts: (S.points || []).map(p => ({ at: p, prog: 0, done: false })) }; this.gates();
+    if (S.ally) this.addAlly(S.ally); if (S.keep) for (const a of this.actors) if (a.foe && a.alive && a.kind === S.keep) { a.group = this.step; a.inv = a.anchored = false; } if (S.cp) this.cp = S.cp;
     this.emit('objective', S); if (S.say) this.emit('say', S.say); this.spawnGroup(S.spawn, S);
     if (this.mode === 'story') this.me.nades = full();
     if (S.unlock != null && this.locked) this.locked = this.locked.filter(x => x !== S.unlock);
   }
-  spawnGroup(list, S) { for (const [kind, x, y, z, opt] of list || []) { const a = this.addFoe(kind, [x, y, z, rnd(-3, 3)], { ...(opt || {}), group: this.step, alert: S.alert || opt?.alert }); if (S.alert || opt?.alert) { a.ai.last = { ...this.me.pos }; a.ai.hunter = true; } else { const d = Math.atan2(-(this.me.pos.x - x), -(this.me.pos.z - z)); a.yaw = d + rnd(-.8, .8); } } }
+  /** 依目前進度決定哪些門關著 */
+  gates() { this.T.solid = this.mode === 'story' ? (this.level.gates || []).filter(g => this.step < g.until && this.step >= (g.from || 0)) : (this.level.gates || []).filter(g => g.tdm); this.emit('gates', this.T.solid); }
+  spawnGroup(list, S) { for (const [kind, x, y, z, opt] of list || []) { if (S.keep === kind && this.actors.some(b => b.kind === kind && b.alive)) continue; const a = this.addFoe(kind, [x, y, z, rnd(-3, 3)], { ...(opt || {}), group: this.step, alert: S.alert || opt?.alert }); if (S.alert || opt?.alert) { a.ai.last = { ...this.me.pos }; a.ai.hunter = true; } else { const d = Math.atan2(-(this.me.pos.x - x), -(this.me.pos.z - z)); a.yaw = d + rnd(-.8, .8); } } }
   tickMission(dt) {
     const S = this.S, s = this.st, me = this.me; if (!S || this.over) return; s.t += dt; if (!me.alive) return;
-    const left = this.actors.filter(a => a.foe && a.alive && a.group === this.step).length, near = S.at && Math.hypot(me.pos.x - S.at[0], me.pos.z - S.at[2]) < (S.r || 3) && Math.abs(me.pos.y - S.at[1]) < 2.5;
+    const left = this.actors.filter(a => a.foe && a.alive && !a.calm && a.group === this.step).length, near = S.at && Math.hypot(me.pos.x - S.at[0], me.pos.z - S.at[2]) < (S.r || 3) && Math.abs(me.pos.y - S.at[1]) < 2.5;
     s.left = left; s.idle += dt; if (S.hint && s.idle > 40) { s.idle = 0; this.emit('say', [S.hint]); }
     if (S.type === 'reach') { if (near) this.nextStep(); }
     else if (S.type === 'clear') { if (!left) this.nextStep(); }
-    else if (S.type === 'use') { s.near = near && !(S.clear && left); if (s.near && this.using) { s.prog += dt / (S.time || 1.2); if (s.prog >= 1) this.nextStep(); } else s.prog = Math.max(0, s.prog - dt); }
+    else if (S.type === 'use' || S.type === 'multi') { /* 互動在 tickUse 處理 */ }
+    else if (S.type === 'score') { s.next -= dt; const n = this.actors.filter(a => a.foe && a.alive).length; if (s.score >= S.goal) this.nextStep(); else if (n < Math.min(S.max, S.goal - s.score) && s.next <= 0) { s.next = 1.1; const q = S.from.map(p => [Math.hypot(p[0] - me.pos.x, p[2] - me.pos.z) + rnd(0, 14), p]).sort((a, b) => b[0] - a[0])[0][1]; this.spawnGroup([[S.pool[Math.random() * S.pool.length | 0], ...q]], { alert: true }); } }
     else if (S.type === 'hold') { s.near = near; if (near) s.prog += dt / S.time; const w = S.waves[s.wave]; if (w && s.prog >= w.at) { s.wave++; if (w.say) this.emit('say', w.say); this.spawnGroup(w.spawn, { alert: true }); } if (s.prog >= 1) { s.prog = 1; if (!left || S.leave) this.nextStep(); } }
   }
-  retry() { this.nades = []; this.clouds = []; for (const a of this.actors.slice()) if (a.foe) this.remove(a); this.items = this.items.filter(i => !i.drop); for (const i of this.items) if (i.need == null || i.need >= this.step) i.on = true; this.revive(this.me, this.cp || this.level.start); this.step--; this.nextStep(); }
+  /** 目前要去的位置：多個互動點時指最近的一個 */
+  get goal() { const S = this.S; if (!S || this.over) return null; if (S.type === 'multi') { let b = null, bd = 1e9; for (const p of this.st.pts) if (!p.done) { const d = Math.hypot(p.at[0] - this.me.pos.x, p.at[2] - this.me.pos.z); if (d < bd) { bd = d; b = p.at; } } return b; } return S.at || null; }
+  /** 可以按住互動的東西：任務目標、多個目標點、場景開關。取最近的 */
+  tickUse(dt) {
+    const me = this.me, S = this.S, s = this.st, L = []; this.can = null; if (!S || !me.alive || this.over) return;
+    const left = S.clear && this.actors.some(a => a.foe && a.alive && !a.calm && a.group === this.step);
+    if (S.type === 'use' && !left) L.push({ o: s, at: S.at, r: S.r || 3, time: S.time || 1.2, verb: S.verb, end: () => this.nextStep() });
+    if (S.type === 'multi') for (const p of s.pts) if (!p.done) L.push({ o: p, at: p.at, r: S.r || 2.4, time: S.time || 1.2, verb: S.verb, end: () => { p.done = true; const n = s.pts.filter(q => q.done).length; this.emit('point', { p, n }); if (S.each?.[n - 1]) this.spawnGroup(S.each[n - 1], { alert: true }); if (S.sayEach?.[n - 1]) this.emit('say', S.sayEach[n - 1]); if (n === s.pts.length) this.nextStep(); } });
+    for (const w of this.sw) if (!w.done) L.push({ o: w, at: w.at, r: w.r || 2, time: w.time || .8, verb: w.verb, end: () => { w.done = true; this.cut.add(w.off); this.emit('switch2', w); if (w.say) this.emit('say', w.say); } });
+    let b = null, bd = 1e9; for (const u of L) { const d = Math.hypot(me.pos.x - u.at[0], me.pos.z - u.at[2]); if (d < u.r && Math.abs(me.pos.y - u.at[1]) < 2.5 && d < bd) { bd = d; b = u; } }
+    for (const u of L) if (u !== b) u.o.prog = Math.max(0, u.o.prog - dt); s.near = S.type === 'use' || S.type === 'multi' ? !!b && b.verb === S.verb : s.near;
+    if (b) { if (this.using) b.o.prog += dt / b.time; else b.o.prog = Math.max(0, b.o.prog - dt); if (b.o.prog >= 1) { b.o.prog = 0; b.end(); } else this.can = { verb: b.verb, prog: b.o.prog }; }
+  }
+  /** 電弧、列車：live 表示現在會傷人，warn 表示快要來了 */
+  hazard(h) { if (h.off && this.cut.has(h.off) || this.mode === 'story' && (this.step >= (h.until ?? 99) || this.step < (h.from || 0))) return { live: false, dead: true }; const T = h.on + h.gap, t = (this.time + (h.ph || 0)) % T; return { live: t < h.on, warn: t > T - (h.warn ?? .6), t }; }
+  tickHazards(dt) {
+    for (const h of this.level.hazards || []) { if (!this.hazard(h).live) continue; for (const a of this.actors) if (a.alive && !a.foe && a.zapT <= 0 && a.pos.x > h.x0 - .25 && a.pos.x < h.x1 + .25 && a.pos.z > h.z0 - .25 && a.pos.z < h.z1 + .25 && a.pos.y < h.y1 && a.pos.y + 1.7 > h.y0) { a.zapT = .7; this.emit('zap', { a, h }); this.damage(a, h.dmg || 30, null); } }
+    for (const r of this.rings) { r.r += 9 * dt; if (r.hit || r.r < 1) continue; const me = this.me, d = Math.hypot(me.pos.x - r.x, me.pos.z - r.z); if (me.alive && Math.abs(d - r.r) < .45 && Math.abs(me.pos.y - r.y) < .42 && this.T.los({ x: r.x, y: r.y + .35, z: r.z }, { x: me.pos.x, y: me.pos.y + .35, z: me.pos.z })) { r.hit = true; this.emit('zap', { a: me }); this.damage(me, 34, r.a); } } this.rings = this.rings.filter(r => r.r < r.max && r.a.alive);
+    const w = this.level.wind; if (w && this.step >= (w.from || 0) && this.step < (w.until ?? 99)) { const T = w.on + w.gap, t = this.time % T, on = t > w.gap; if (t > w.gap - 1.6 && !this.wind.warn) { this.wind.warn = true; this.emit('wind', 1); } if (!on && t < 1) this.wind.warn = false; this.wind.k += ((on ? 1 : 0) - this.wind.k) * Math.min(1, dt * 2.2); } else this.wind.k = 0;
+  }
+  /** 站在擋風的東西後面或室內就不會被吹動 */
+  exposed(a) { const d = this.level.wind.dir, o = { x: a.pos.x, y: a.pos.y + .8, z: a.pos.z }; return this.T.ray(o, { x: -d[0], y: 0, z: -d[1] }, 3.2) >= 3.2 && this.T.ray(o, { x: 0, y: 1, z: 0 }, 9) >= 9; }
+  retry() { this.rings = []; this.nades = []; this.clouds = []; for (const a of this.actors.slice()) { if (a.foe) this.remove(a); else if (a.ally) { this.revive(a, this.cp || this.level.start); a.ai.hunter = false; } } this.items = this.items.filter(i => !i.drop); for (const i of this.items) if (i.need == null || i.need >= this.step) i.on = true; this.revive(this.me, this.cp || this.level.start); this.step--; this.nextStep(); }
   revive(a, p) { Object.assign(a.pos, { x: p[0], y: p[1], z: p[2] }); a.yaw = p[3] || 0; a.pitch = 0; a.vel.x = a.vel.y = a.vel.z = 0; a.hp = a.hpMax; a.sh = a.shMax; a.alive = true; a.blind = 0; if (a.nades) a.nades = full(); a.protect = 2; a.abT = 0; a.dash = null; a.mantle = null; a.ws.forEach((s, i) => { s.ammo = WEAPONS[i].mag; s.reload = 0; }); if (a.ai) Object.assign(a.ai, this.newAI({ alert: true })); this.emit('revive', a); }
   finish(team) { if (this.over) return; this.over = { win: team === 1, team }; this.emit('over', this.over); }
 
@@ -249,11 +296,14 @@ export class World {
     for (const a of this.actors.slice()) {
       this.timers(a, dt); if (a.ai && a.alive) this.think(a, dt); else if (!a.alive && !a.onGround) move(a, this.T, 0, 0, false, dt);
       if (a.ai && a.op && a.alive && a.abT <= 0 && a.ai.vis && Math.random() < dt * .25) this.ability(a);
-      if (a.pos.y < -10) this.damage(a, 999, null);
+      if (a.zapT > 0) a.zapT -= dt; if (a.onGround && a.alive && this.T.base < 0 && (a.safeT = (a.safeT || 0) - dt) <= 0) { a.safeT = .35; if (this.T.ground(a.pos.x, a.pos.z, a.pos.y, .3, 1.2) > this.T.base + 1 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => a.pos.y - this.T.ground(a.pos.x + x, a.pos.z + z, a.pos.y) < 1)) a.safe = [a.pos.x, a.pos.y, a.pos.z]; }
+      // 掉出平台：玩家扣血後拉回剛才站的地方，敵人直接出局
+      if (a.pos.y < (this.T.base < 0 ? -14 : -10)) { if (a.isMe || a.ally) { Object.assign(a.pos, { x: a.safe[0], y: a.safe[1] + .05, z: a.safe[2] }); a.vel.x = a.vel.y = a.vel.z = 0; a.dash = a.mantle = null; if (a.alive && a.isMe) { this.emit('fell', a); a.sh = 0; a.hp = Math.max(1, a.hp - 30); a.hitT = 0; } } else if (a.alive) this.damage(a, 9999, null); }
+      if (!a.alive && a.ally && a.downT > 8) this.revive(a, [this.me.pos.x, this.me.pos.y, this.me.pos.z, this.me.yaw]);
       if (!a.alive && a.foe && a.downT > 6) this.remove(a);
       if (!a.alive && this.mode === 'tdm' && a.downT > a.respawn) this.revive(a, this.spawnFor(a));
     }
-    this.tickNades(dt);
+    this.tickNades(dt); this.tickHazards(dt);
     if (this.scanFor) for (const k in this.scanFor) this.scanFor[k] = Math.max(0, this.scanFor[k] - dt);
     for (const w of this.walls) w.t -= dt; if (this.walls.some(w => w.t <= 0)) { this.walls = this.walls.filter(w => w.t > 0); this.T.dynamic = this.walls.slice(); }
     for (const z of this.zones) { z.t -= dt; for (const a of this.actors) if (a.alive && a.team === z.team && Math.hypot(a.pos.x - z.x, a.pos.z - z.z) < z.r && Math.abs(a.pos.y - z.y) < 2) a.hp = Math.min(a.hpMax, a.hp + 14 * dt); } this.zones = this.zones.filter(z => z.t > 0);
@@ -261,6 +311,6 @@ export class World {
       if (!i.on) { if (this.mode === 'tdm' && this.time > i.at) i.on = true; continue; }
       for (const a of this.actors) if (a.op && a.alive && Math.hypot(a.pos.x - i.x, a.pos.z - i.z) < 1.2 && Math.abs(a.pos.y - i.y) < 1.6) { if (i.type === 'med') { if (a.hp >= a.hpMax) continue; a.hp = Math.min(a.hpMax, a.hp + 40); } else if (!a.isMe) continue; i.on = false; i.at = this.time + 25; this.emit('pickup', { a, i }); break; }
     }
-    if (this.mode === 'tdm') { this.clock -= dt; if (this.clock <= 0) this.finish(this.teams[0] === this.teams[1] ? 0 : this.teams[0] > this.teams[1] ? 1 : 2); } else this.tickMission(dt);
+    if (this.mode === 'tdm') { this.clock -= dt; if (this.clock <= 0) this.finish(this.teams[0] === this.teams[1] ? 0 : this.teams[0] > this.teams[1] ? 1 : 2); } else { this.tickMission(dt); if (!this.over) this.tickUse(dt); }
   }
 }

@@ -42,6 +42,7 @@ function skin(root, glow, shadow = true) {
 const freeze = root => root.traverse(o => { if (o.isMesh) o.material.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); });
 const bonesOf = root => { const b = {}; root.traverse(o => { if (o.isBone) b[o.name] = o; }); return b; };
 const upper = (c, model) => { const r = model.getObjectByName('spine_03'), keep = new Set(); r.traverse(o => keep.add(o.name)); return new THREE.AnimationClip(c.name + '_u', c.duration, c.tracks.filter(t => keep.has(t.name.split('.')[0]))); };
+export const clipOf = n => ready.anims.animations.find(q => q.name === n);
 const clip = n => ready.anims.animations.find(q => q.name === n);
 
 /* ---------- 雙手持槍 ---------- */
@@ -71,28 +72,28 @@ function gunModel(file, glow, shadow) { const G = new THREE.Group(), m = skin(re
 
 export class ActorView {
   constructor(scene, a) {
-    this.a = a; this.g = new THREE.Group(); this.scene = scene; const f = a.foe, gltf = ready[f ? a.kind : a.op.id]; this.glow = f ? f.glow : a.team === 1 ? 0x49c8ff : 0xff5a3c; const model = this.model = skin(SkeletonUtils.clone(gltf.scene), this.glow); model.rotation.y = Math.PI;
-    model.scale.setScalar(a.kind === 'rusher' ? 1.05 : 1); this.g.add(model); scene.add(this.g); this.ref = handRef(gltf);
+    this.a = a; this.g = new THREE.Group(); this.scene = scene; const f = a.foe, gltf = ready[f ? f.model || a.kind : a.op.id]; this.glow = f ? f.glow : a.team === 1 ? 0x49c8ff : 0xff5a3c; const model = this.model = skin(SkeletonUtils.clone(gltf.scene), this.glow); model.rotation.y = Math.PI;
+    model.scale.setScalar(f?.size || (a.kind === 'rusher' ? 1.05 : 1)); this.g.add(model); scene.add(this.g); this.ref = handRef(gltf);
     this.mx = new THREE.AnimationMixer(model); const act = (n, up) => this.mx.clipAction(up ? upper(clip(n), model) : clip(n));
     this.act = { idle: act('Pistol_Idle_Loop'), walk: act('Walk_Loop'), run: act('Jog_Fwd_Loop'), sprint: act('Sprint_Loop'), jump: act('Jump_Loop'), death: act('Death01'), hurt: act('Hit_Chest', 1), aim: act('Pistol_Idle_Loop', 1) };
     for (const k of ['hurt', 'death']) { this.act[k].setLoop(THREE.LoopOnce, 1); this.act[k].clampWhenFinished = k === 'death'; } this.act.aim.setEffectiveWeight(6).play();
-    this.bones = bonesOf(model); this.base = null; this.p = { ...a.pos }; this.kick = 0; this.low = 0; this.hot = 0; this.rt = this.rd = 0; this.wi = -1; this.setGun(a.wi);
+    this.bones = bonesOf(model); this.base = null; this.p = { ...a.pos }; this.kick = 0; this.low = 0; this.hot = 0; this.rt = this.rd = 0; this.wi = -1; this.setGun(a.wi); if (ActorView.rig) { if (f?.rig) this.g.add(this.rig = ActorView.rig(f.rig)); if (f?.guard) { this.g.add(this.shield = ActorView.rig('shield')); this.shield.position.set(-.1, 1.02, -.66); } }
     // 掃描時隔牆看得到的輪廓
     this.ghost = new THREE.Mesh(ActorView.cap ||= new THREE.CapsuleGeometry(.34, 1.05, 4, 10).translate(0, .9, 0), new THREE.MeshBasicMaterial({ color: 0xff6a4a, transparent: true, opacity: .45, depthTest: false, blending: THREE.AdditiveBlending })); this.ghost.renderOrder = 9; this.ghost.visible = false; this.g.add(this.ghost);
   }
   setGun(wi) { if (this.wi === wi) return; if (this.gun) { this.gun.removeFromParent(); freeze(this.gun); } this.wi = wi; this.gun = gunModel(GUNS[wi].id + '_low', this.a.foe ? this.glow : WEAPONS[wi].color); this.g.add(this.gun); this.muzzle = this.gun.getObjectByName('Muzzle'); }
   set(k, ts = 1) { const a = this.act[k]; a.setEffectiveTimeScale(ts); if (this.base === k) return; if (this.base) this.act[this.base].fadeOut(.16); a.reset().setEffectiveWeight(1).fadeIn(.16).play(); this.base = k; }
   once(k, d) { if (k === 'fire') { this.kick = [.55, 1, 1][this.wi]; this.hot = 1.2; } else if (k === 'reload') this.rt = this.rd = d; else this.act[k].reset().setEffectiveWeight(5).play(); }
-  down() { this.act.aim.stop(); this.set('death', 1.15); this.rt = 0; this.bones.hand_r.attach(this.gun); }
+  down() { this.act.aim.stop(); this.set('death', 1.15); this.rt = 0; this.bones.hand_r.attach(this.gun); if (this.rig) this.bones.spine_03.attach(this.rig); if (this.shield) this.shield.visible = false; }
   up() { this.act.death.stop(); this.base = null; this.act.aim.reset().setEffectiveWeight(6).play(); this.g.add(this.gun); this.gun.scale.setScalar(1); Object.assign(this.p, this.a.pos); }
   update(dt, scan) {
     const a = this.a, p = this.p, k = Math.min(1, dt * 18), B = this.bones; for (const q of ['x', 'y', 'z']) p[q] += (a.pos[q] - p[q]) * k; this.g.position.set(p.x, p.y, p.z); this.g.rotation.y = a.yaw; let sp = 0;
     if (a.alive) { const f = { x: -Math.sin(a.yaw), z: -Math.cos(a.yaw) }, dir = a.vel.x * f.x + a.vel.z * f.z < -.3 ? -1 : 1; sp = Math.hypot(a.vel.x, a.vel.z); if (!a.onGround && a.vel.y < -2) this.set('jump'); else if (sp > 5.6) this.set('sprint', dir * sp / 6.4); else if (sp > 2.4) this.set('run', dir * sp / 4.6); else if (sp > .35) this.set('walk', dir * sp / 1.5); else this.set('idle'); }
     this.mx.update(dt); this.kick = Math.max(0, this.kick - dt * 6); this.hot -= dt; if (this.rt > 0) this.rt -= dt;
     if (a.alive) {
-      if (this.wi !== a.wi) this.setGun(a.wi); const aiming = this.hot > 0 || a.ai?.vis || a.ai?.state === 'fight', L = aiming ? 0 : sp > 5 ? 1 : a.ai?.state === 'idle' ? .8 : .25; this.low += (L - this.low) * Math.min(1, dt * 7); const pt = a.pitch * (1 - this.low);
+      if (this.wi !== a.wi) this.setGun(a.wi); const aiming = !a.calm && (this.hot > 0 || a.ai?.vis) || a.ai?.state === 'fight', L = aiming ? 0 : sp > 5 ? 1 : a.ai?.state === 'idle' ? .8 : .25; this.low += (L - this.low) * Math.min(1, dt * 7); const pt = a.pitch * (1 - this.low);
       B.spine_02?.rotateX(-pt * .3); B.spine_03?.rotateX(-pt * .35); B.spine_02?.rotateY(-.42); B.neck_01?.rotateY(.36); B.neck_01?.rotateX(-pt * .3);
-      const G = GUNS[this.wi], rp = this.rt > 0 ? 1 - this.rt / this.rd : -1, r = rp >= 0 ? Math.sin(rp * Math.PI) : 0, g = this.gun; this.g.updateMatrixWorld(true); pos(B.spine_03, tv); this.g.worldToLocal(tv);
+      const G = GUNS[this.wi], rp = this.rt > 0 ? 1 - this.rt / this.rd : -1, r = rp >= 0 ? Math.sin(rp * Math.PI) : 0, g = this.gun; this.g.updateMatrixWorld(true); pos(B.spine_03, tv); this.g.worldToLocal(tv); if (this.rig) { this.rig.position.copy(tv); this.rig.rotation.x = -pt * .5; } if (this.shield) { this.shield.visible = a.guard > 0; const dn = a.blind > 0 ? 1 : 0; this.shield.position.y += (1.02 - dn * .5 - this.shield.position.y) * Math.min(1, dt * 8); this.shield.rotation.x += ((dn ? .7 : 0) - this.shield.rotation.x) * Math.min(1, dt * 8); }
       eu.set(pt - this.low * .62 + this.kick * .07 + r * .12, this.low * .55, r * -.35); g.quaternion.setFromEuler(eu); pA.set(...G.tp); pA.z += this.kick * .045; pA.y -= this.low * .10 + r * .05; pA.x -= this.low * .02; pA.applyAxisAngle(X, pt); g.position.copy(tv).add(pA); g.updateMatrixWorld(true); holdGun(B, g, G, this.ref, rp);
     }
     this.ghost.visible = !!scan && a.alive; if (!a.alive && a.downT > 4.5) this.g.position.y -= (a.downT - 4.5) * .5;

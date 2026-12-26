@@ -15,9 +15,9 @@ function bevelBox(w, h, d, b) {
 const raw = g => ({ P: g.attributes.position.array, N: g.attributes.normal.array, I: g.index ? g.index.array : Array.from({ length: g.attributes.position.count }, (_, i) => i) });
 
 export class Kit {
-  constructor(mats, hi) { this.M = mats; this.hi = hi; this.b = {}; this.m = new THREE.Matrix4(); this.l = new THREE.Matrix4(); this.w = new THREE.Matrix4(); this.e = new THREE.Euler(); this.q = new THREE.Quaternion(); this.cast = true; this.z = 0; this.ground = 1; }
+  constructor(mats, hi, zones) { this.M = mats; this.hi = hi; this.b = {}; this.m = new THREE.Matrix4(); this.l = new THREE.Matrix4(); this.w = new THREE.Matrix4(); this.e = new THREE.Euler(); this.q = new THREE.Quaternion(); this.cast = true; this.z = 0; this.Z = zones || ZONES; }
   /** 接下來的零件都以這裡為原點 */
-  at(x, y, z, ry = 0) { this.m.makeRotationY(ry).setPosition(x, y, z); this.z = ZONES.findIndex(v => x < v); if (this.z < 0) this.z = 3; return this; }
+  at(x, y, z, ry = 0) { this.m.makeRotationY(ry).setPosition(x, y, z); this.z = this.Z.findIndex(v => x < v); if (this.z < 0) this.z = this.Z.length; return this; }
   bat(mat) { const k = mat + this.z + (this.cast ? 'c' : ''); return this.b[k] ||= { mat, cast: this.cast, p: [], n: [], u: [], c: [], i: [] }; }
   put(mat, G, x, y, z, o = {}) {
     const B = this.bat(mat), k = B.p.length / 3, t = this.M[mat].tile || 1, { P, N, I } = G; this.l.makeRotationFromEuler(this.e.set(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z); this.w.multiplyMatrices(this.m, this.l); nm.setFromMatrix4(this.w); C.set(o.col ?? 0xffffff); if (o.k) C.multiplyScalar(o.k); const neon = mat === 'neon';

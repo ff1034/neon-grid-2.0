@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { makeMaterials, signTex, radial } from './textures.js';
 import { Kit } from './kit.js';
 import * as PR from './props.js';
+import * as TH from './themes.js';
 import { rampH } from '../sim/geo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -25,25 +26,29 @@ function addBox(B, b, col = WHITE) {
   if (y0 > .3) B.quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1), V(0, -1, 0), col, [...T(x0, z0), ...T(x1, z0), ...T(x1, z1), ...T(x0, z1)], [.7, .7, .7, .7]);
 }
 
-export const LOOKS = { rainnight: { fog: 0x222d3d, dens: .0095, sky: [0x0c1320, 0x27364e, 0x453f49], hemi: [0x93aedb, 0x4a4038, 2.7], sun: [0xb4ccff, 2.3], sunDir: [-30, 48, 22], rain: 1, exposure: 1.2 } };
+let matCache = null;
+export const LOOKS = {
+  undergrid: { closed: true, fog: 0x15202b, dens: .011, sky: [0x05080c, 0x0b1118, 0x0b1118], hemi: [0x9fb4d0, 0x4c4034, 2.3], sun: [0xffe6c8, 1.5], sunDir: [9, 50, 6], exposure: 1.2 },
+  rainnight: { fog: 0x222d3d, dens: .0095, sky: [0x0c1320, 0x27364e, 0x453f49], hemi: [0x93aedb, 0x4a4038, 2.7], sun: [0xb4ccff, 2.3], sunDir: [-30, 48, 22], rain: 1, exposure: 1.2 } };
 
 export class LevelView {
   constructor(level, renderer, mobile) {
-    this.level = level; this.mobile = mobile; this.g = new THREE.Group(); this.L = LOOKS[level.look]; this.t = 0; this.fl = [];
-    const M = this.mats = makeMaterials(mobile, mobile ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy())), batches = {}, bat = n => batches[n] ||= new Batch(M[n].mat, M[n].tile);
+    this.level = level; this.mobile = mobile; this.g = new THREE.Group(); this.L = LOOKS[level.look]; this.t = 0; const th = level.theme; this.fl = [];
+    const M = this.mats = matCache ||= makeMaterials(mobile, mobile ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy())), batches = {}, bat = n => batches[n] ||= new Batch((M[n] || M.concrete).mat, (M[n] || M.concrete).tile);
     const [bx0, bz0, bx1, bz1] = level.bounds, col = new THREE.Color();
     // 地面：街道柏油、騎樓與廣場石板
-    addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
-    const K = this.K = new Kit(M, !mobile); this.shop = []; this.pools = [];
+    if (th) { if ((level.base ?? 0) === 0) addBox(bat(level.floorMat || 'floor'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); } else addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of th ? level.paved || [] : [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
+    const K = this.K = new Kit(M, !mobile, level.zones); this.shop = []; this.pools = [];
     for (const b of level.boxes) {
+      if (b.f) { TH.PROPS[b.f](K, b, this); continue; } if (b.screen) { TH.PROPS.screenWall(K, b, this); continue; } if (b.hidden) continue;
       const f = b.car ? 'car' : b.stall ? 'stall' : b.dumpster ? 'dumpster' : b.planter ? 'planter' : b.pillar || b.pylon ? 'pillar' : b.panel ? 'cabinet' : b.m === 'corr' ? 'container' : b.m === 'crate' ? 'crate' : b.trim ? 'barrier' : null; if (f) { PR[f](K, b, this); continue; }
       if (b.m === 'rail') { this.rail(bat('rail'), b); continue; }
-      const name = b.roof && b.m === 'metal' ? 'corr' : M[b.m] ? b.m : 'concrete'; col.set(b.roof && b.m === 'metal' ? 0x6d747a : 0xffffff); if (b.seed) col.set([0xffffff, 0xe6dccf, 0xd3dade, 0xddd6c8, 0xc2cbd0][b.seed % 5]); addBox(bat(name), b, col);
+      const name = b.roof && b.m === 'metal' ? 'corr' : M[b.m] ? b.m : 'concrete'; col.set(b.roof && b.m === 'metal' ? 0x6d747a : 0xffffff); if (b.seed) col.set([0xffffff, 0xe6dccf, 0xd3dade, 0xddd6c8, 0xc2cbd0][b.seed % 5]); addBox(bat(b.ceil ? 'ceil' : name), b, col); if (b.wall) TH.wall(K, b, this); if (b.ceil) TH.ceil(K, b, this);
       if (b.bld && !b.plain) PR.facade(K, b, this); if (b.deck) PR.deck(K, b); if (b.tower) { PR.tower(K, b); this.tower(b); } if (b.plinth) PR.plinth(K, b);
     }
     for (const r of level.ramps) { PR.ramp(K, r); if (r.m === 'metal') continue; const B = bat(M[r.m] ? r.m : 'concrete'), t = B.t, c = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z]) => V(x, rampH(r, x, z), z)), up = V(0, 0, 0).crossVectors(c[3].clone().sub(c[0]), c[1].clone().sub(c[0])).normalize(); B.quad(c[0], c[3], c[2], c[1], up, WHITE, [c[0], c[3], c[2], c[1]].flatMap(p => [p.x / t, p.z / t])); for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4], a0 = V(a.x, r.y0, a.z), b0 = V(b.x, r.y0, b.z); if (a.y - r.y0 < .01 && b.y - r.y0 < .01) continue; const n = V(0, 0, 0).crossVectors(V(0, 1, 0), b.clone().sub(a).setY(0)).normalize(), h = q => Math.hypot(q.x, q.z) / t; B.quad(b0, a0, a, b, n.negate(), WHITE, [h(b0), 0, h(a0), 0, h(a), a.y / t, h(b), b.y / t], [.55, .55, 1, 1]); } }
-    for (const k in batches) { const m = batches[k].mesh(); m.name = k; if (k === 'asphalt' || k === 'paving') m.castShadow = false; this.g.add(m); }
-    for (const b of level.boxes) if (b.panel) this.cabinet(b); PR.warehouse(K, this); PR.outside(K, this); PR.street(K, this); this.signs(); this.lamps(renderer); this.lights(); if (this.L.rain) this.rain(); this.steam(); this.traffic(); this.tris = K.build(this.g); this.environment(renderer);
+    for (const k in batches) { const m = batches[k].mesh(); m.name = k; if (/asphalt|paving|floor|ceil/.test(k)) m.castShadow = false; this.g.add(m); }
+    for (const b of level.boxes) if (b.panel) this.cabinet(b); if (th) TH.DRESS[th](K, this); else { PR.warehouse(K, this); PR.outside(K, this); PR.street(K, this); } this.signs(); this.lamps(renderer); this.lights(); if (this.L.rain) this.rain(); if (!th) this.steam(); if (!this.L.closed) this.traffic(); this.tris = K.build(this.g); this.environment(renderer);
   }
   /** 欄杆：立柱加三道橫桿，看得穿 */
   rail(B, b) {
@@ -62,8 +67,9 @@ export class LevelView {
   signs() { for (const s of this.level.signs) { const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: signTex(s.t, s.s, s.c, s.w, s.h), color: new THREE.Color(1.1, 1.1, 1.1) })); m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw; m.translateZ(.14); const b = new THREE.Mesh(new THREE.BoxGeometry(s.w + .1, s.h + .1, .14), new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: .5, metalness: .5 })); b.position.copy(m.position); b.rotation.y = s.yaw; b.translateZ(-.08); this.g.add(m, b); if (/拉麵|當舖/.test(s.t)) this.fl.push(m.material); } }
   lamps() {
     this.src = []; const tex = radial(), halo = [];
-    for (const [x, z, c] of this.level.lamps) { const wall = !this.open(x, z + (z > 0 ? .8 : -.8)), h = 5, dir = z > 0 ? -1 : 1; PR.lamp(this.K, x, z, dir, wall, c); this.src.push({ x, y: h - .4, z: z + dir * 1.4, c, k: 85 }); halo.push([x, h - .1, z + dir * 1.4, c, 2.4]); this.pool(tex, x, z + dir * 1.6, c, 7.5); }
-    for (const [x, y, z, c] of this.level.indoor) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.8, .07, .16), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.9) })); t.position.set(x, y, z); this.g.add(t); (this.tubes ||= []).push(t.material); this.src.push({ x, y: y - .3, z, c, k: 95, indoor: x < 0 }); }
+    for (const [x, z, c] of this.level.lamps || []) { const wall = !this.open(x, z + (z > 0 ? .8 : -.8)), h = 5, dir = z > 0 ? -1 : 1; PR.lamp(this.K, x, z, dir, wall, c); this.src.push({ x, y: h - .4, z: z + dir * 1.4, c, k: 85 }); halo.push([x, h - .1, z + dir * 1.4, c, 2.4]); this.pool(tex, x, z + dir * 1.6, c, 7.5); }
+    for (const [x, y, z, c] of this.level.indoor || []) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.8, .07, .16), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.9) })); t.position.set(x, y, z); this.g.add(t); (this.tubes ||= []).push(t.material); this.src.push({ x, y: y - .3, z, c, k: 95, indoor: x < 0 }); }
+    for (const [x, y, z, c, k] of this.level.lights || []) { const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, .08, .2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.9) })); t.position.set(x, y, z); if (!k) this.g.add(t); this.src.push({ x, y: y - .3, z, c, k: k || 95 }); halo.push([x, y - .1, z, c, 2.2]); this.pool(tex, x, z, c, 6); }
     for (const [x, y, z] of this.warm || []) { this.src.push({ x, y, z, c: 0xffb060, k: 12 }); halo.push([x, y + .15, z, 0xffb060, 1.2]); }
     for (const [x, y, z, c, s] of halo) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: c, blending: THREE.AdditiveBlending, transparent: true, opacity: .3, depthWrite: false })); h.position.set(x, y, z); h.scale.setScalar(s); this.g.add(h); }
   }
@@ -77,6 +83,7 @@ export class LevelView {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })); sky.renderOrder = -1; this.g.add(sky);
+    if (L.closed || L.noCity) return;
     // 遠方城市：近、中、遠三層樓群，窗戶用程式點亮，樓頂有警示燈與直條霓虹
     let k = 5; const R = () => (k = (k * 16807) % 2147483647) / 2147483647, n = this.mobile ? 90 : 170, bg = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(bg, new THREE.ShaderMaterial({ uniforms: { t: this.tm, f: { value: new THREE.Color(L.fog) } }, vertexShader: 'attribute float s;varying vec3 p,z,n;varying float r;void main(){z=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));p=(position+.5)*z;n=normal;r=s;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
       fragmentShader: `uniform float t;uniform vec3 f;varying vec3 p,z,n;varying float r;float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}
@@ -107,6 +114,7 @@ export class LevelView {
     const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(s, .02, .1, 100).texture; pm.dispose();
   }
   attach(scene, renderer) { scene.add(this.g); scene.fog = new THREE.FogExp2(this.L.fog, this.L.dens); const u = this.mats.room.mat.uniforms; u.fogC.value.copy(scene.fog.color); u.dens.value = this.L.dens; scene.environment = this.env; scene.environmentIntensity = 1; renderer.toneMappingExposure = this.L.exposure; }
+  dispose() { this.g.removeFromParent(); this.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); this.env.dispose?.(); }
   update(dt, cam, inside) {
     this.t += dt; this.tm.value = this.t; const t = this.t, src = this.src; if (this.rn) { this.rn.material.uniforms.t.value = t; this.rn.material.uniforms.c.value.copy(cam); this.rn.visible = !inside; }
     // 真的光源只有幾盞，永遠給離你最近的燈；用漸變避免跳動

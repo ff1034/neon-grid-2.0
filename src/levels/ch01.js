@@ -58,7 +58,7 @@ bld(-76, -32, -74.5, 36, 12, 'concrete', { plain: true }); bld(74.5, -10, 76, 10
 const E = -Math.PI / 2;
 export default {
   id: 'ch01', no: 1, title: '雨巷訊號', sub: '霓都舊城區・23:40・大雨', bounds: [-76, -50, 76, 50], boxes, ramps, start: [-71, 0, 0, E],
-  look: 'rainnight',
+  look: 'rainnight', locked: [2], next: '第 2 章「地下電網」', quote: '「不要相信重生。」',
   signs: [
     { x: -52, y: 5.2, z: -7.9, yaw: 0, w: 5.2, h: 1.5, t: '雨巷拉麵', s: 'RAIN ALLEY RAMEN', c: '#ff5a7a' }, { x: -43, y: 7.6, z: -7.9, yaw: 0, w: 3.6, h: 1.2, t: '鐘錶維修', s: 'CLOCK REPAIR', c: '#ffb45a' },
     { x: -60, y: 6.4, z: 7.9, yaw: Math.PI, w: 4.8, h: 1.5, t: '義肢當舖', s: 'LIMB & LOAN', c: '#4ad8ff' }, { x: -41, y: 5.4, z: 7.9, yaw: Math.PI, w: 4, h: 1.2, t: '鷺光電機', s: 'HERON ELECTRIC', c: '#7dffb0' },

@@ -17,6 +17,13 @@ export const FOES = {
   trooper: { name: '巡邏兵', hp: 70, sh: 0, speed: 4.2, wi: 0, dmg: .42, rate: 5.5, burst: [3, 5], rest: [.9, 1.7], pref: 16, skill: 1, color: 0x59606b, glow: 0xffa12e },
   rusher: { name: '突擊兵', hp: 90, sh: 0, speed: 5.4, wi: 1, dmg: .42, rate: 1, burst: [1, 1], rest: [.9, 1.4], pref: 5, skill: 1, color: 0x7c2f2f, glow: 0xff3b2e },
   marksman: { name: '精準兵', hp: 60, sh: 0, speed: 3.8, wi: 2, dmg: .5, rate: .5, burst: [1, 1], rest: [2, 3], pref: 34, skill: .45, color: 0x4d4468, glow: 0xb06bff, aimT: 1.1 },
+  drone: { name: '蜂群無人機', hp: 26, sh: 0, speed: 5.2, wi: 0, dmg: .24, rate: 4, burst: [2, 3], rest: [1.1, 2.2], pref: 9, skill: 1.3, color: 0xcfe4ff, glow: 0x7fc4ff, fly: true },
+  shielder: { name: '盾兵', model: 'trooper', hp: 90, sh: 0, speed: 3.3, wi: 0, dmg: .36, rate: 4, burst: [2, 4], rest: [1.3, 2.2], pref: 9, skill: 1.2, color: 0x55606b, glow: 0x4ad8ff, guard: 170 },
+  rival: { name: '挑戰者', model: 'ghost', hp: 80, sh: 20, speed: 5.4, wi: 0, dmg: .42, rate: 6, burst: [3, 6], rest: [.7, 1.4], pref: 13, skill: 1, color: 0x54b06a, glow: 0x7dffb0 },
+  bruiser: { name: '重裝挑戰者', model: 'crow', hp: 120, sh: 30, speed: 4.6, wi: 1, dmg: .42, rate: 1, burst: [1, 1], rest: [.9, 1.5], pref: 6, skill: 1, color: 0xc98a2e, glow: 0xffb43a },
+  krow: { name: 'K-ROW', model: 'rusher', rig: 'krow', size: 1.22, boss: true, hp: 520, sh: 240, speed: 3.6, wi: 0, dmg: .42, rate: 7, burst: [5, 9], rest: [1.4, 2.2], pref: 12, skill: 1, color: 0x8a7a3a, glow: 0xffd23a, ring: 6.5 },
+  champ: { name: '霓影', model: 'neon', boss: true, hp: 420, sh: 200, speed: 6.4, wi: 0, dmg: .4, rate: 7, burst: [4, 7], rest: [1, 1.7], pref: 11, skill: .85, color: 0xd8408f, glow: 0xff4fa8, dash: 4, yield: .2 },
+  vex: { name: 'VEX-9', model: 'marksman', rig: 'vex', boss: true, hp: 460, sh: 220, speed: 5.4, wi: 2, dmg: .42, rate: .7, burst: [1, 1], rest: [1.5, 2.3], pref: 24, skill: .42, color: 0xb9c4d6, glow: 0xb06bff, aimT: 1, dash: 4.5, yield: .15 },
   raincut: { name: '雨刃', boss: true, hp: 480, sh: 220, speed: 6, wi: 1, dmg: .4, rate: 1.2, burst: [1, 2], rest: [1.3, 2], pref: 7, skill: .8, color: 0x8d9aa8, glow: 0xff2f55, dash: 5 },
 };
 export const DIFFS = {
