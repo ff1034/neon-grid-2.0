@@ -6,6 +6,7 @@ import { set, wp } from './coastprops.js';
 import { skin, puff, lathe, quiet, cup, laptop, label, flask } from './coastmore.js';
 import { at, wheel, castor, gauge, valve, swivel } from './coastplus.js';
 import { RK, XK } from './deepfx.js';
+import { ads } from './suits.js';
 const { PI, abs, floor, max, min, round, sin, cos, hypot } = Math, H2 = PI / 2, rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 export const DK = 0x20262a, GR = 0x5a666c, LT = 0xaab4b8, SG = 0x4a6e66, CR = 0xa8aa98, OR = 0xe0641c, YE = 0xd8a020, CU = 0xb8743a, RU = 0x7c4a34, TE = 0x3a7a88, AM = 0xffb45a, CY = 0x4ae0e0;
 export const lit = (K, n, x, y, z, w, h, o = {}) => K.quad('dlit', x, y, z, w, h, XK[n], o), dec = (K, n, x, y, z, w, h, o = {}) => K.quad('ddec', x, y, z, w, h, XK[n], o);
@@ -71,7 +72,7 @@ export const DEEP_PROPS = {
   /** 深海硬式潛水服：三套，掛在支架上；第三套只剩空架子 */
   suits(K, b, lv) {
     const [L, W, H] = set(K, b); plinth(K, L, W, .10); K.box('dhull', 0, H / 2 + .05, -W / 2 + .06, L, H - .1, .08, { col: 0x56706c }); K.box('coat', 0, H - .04, -.1, L, .10, W - .3, { col: DK }); K.box('neon', 0, H - .10, .10, L * .9, .025, .06, { col: 0xdff4f0, k: 1.7, b: 0 }); for (let i = 0; i <= 3; i++) K.box('coat', -L / 2 + .05 + i * (L - .1) / 3, H / 2, -.18, .07, H, W - .42, { col: GR });
-    for (let i = 0; i < 3; i++) at(K, -L / 3 + i * L / 3, .10, .06, 0, () => { if (i === 2) { K.bar('steel', [0, 0, -.2], [0, 1.7, -.2], .08); K.bar('steel', [-.4, 1.45, -.2], [.4, 1.45, -.2], .06); for (const s of [1, -1]) K.bar('steel', [s * .4, 1.45, -.2], [s * .4, 1.3, .06], .05); dec(K, 'w8', 0, 1.86, -.27, 1.2, .3); puff(K, 'plain', .05, .10, .05, .5, .2, .4, { col: OR, e: .5 }); return; } ads(K, i ? 0xa4aaa6 : 0xc88a18, i + 5); });
+    for (let i = 0; i < 3; i++) at(K, -L / 3 + i * L / 3, .10, .06, 0, () => { if (i === 2) { K.bar('steel', [0, 0, -.2], [0, 1.7, -.2], .08); K.bar('steel', [-.4, 1.45, -.2], [.4, 1.45, -.2], .06); for (const s of [1, -1]) K.bar('steel', [s * .4, 1.45, -.2], [s * .4, 1.3, .06], .05); dec(K, 'w8', 0, 1.86, -.27, 1.2, .3); puff(K, 'plain', .05, .10, .05, .5, .2, .4, { col: OR, e: .5 }); return; } ads(K, i ? 0xa4aaa6 : 0xc88a18, (x, y, z, w, rx) => dec(K, 'n' + (i + 5), x, y, z, w, w, { rx, col: 0x14202a })); });
   },
   /** 電纜捲盤 */
   reel(K, b) {
@@ -199,30 +200,6 @@ export const DEEP_PROPS = {
 const dirv = (K, x, y, z) => new THREE.Vector3(x, y, z).transformDirection(K.m).multiplyScalar(hypot(x, y, z)).toArray();
 /** 塑膠收納箱 */
 export const parcelBox = (K, x, y, z, w, h, d, col) => { K.box('paint', x, y + h * .45, z, w, h * .9, d, { col, b: .02 }); K.box('paint', x, y + h * .93, z, w + .03, h * .14, d + .03, { col, k: .78, b: .01 }); K.box('plain', x, y + h * .45, z + d / 2 + .003, w * .4, h * .3, .004, { col: 0xe0e4d8, b: 0 }); };
-/** 硬式（常壓）潛水服：鑄造的胸甲、圓頂面罩、一節一節的旋轉關節、機械爪、背後的推進器 */
-export function ads(K, S, no) {
-  const seg = (a, b, r0, r1, col = S, m = 'paint') => { const d = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), L = d.length(), g = new THREE.LatheGeometry([[0, 0], [r0 * .92, 0], [r0, L * .10], [r0 * 1.02, L * .30], [r1 * 1.03, L * .75], [r1, L * .92], [r1 * .9, L], [0, L]].map(q => new THREE.Vector2(...q)), K.hi ? 22 : 12); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); K.geo(m, g, ...a, { col }); };
-  // 旋轉關節：油封環加一圈螺栓
-  const joint = (p, q, r) => { const d = new THREE.Vector3(...q).sub(new THREE.Vector3(...p)).normalize(), Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d), put = (g, col, m = 'steel') => { g.applyQuaternion(Q); K.geo(m, g, ...p, { col }); }; put(new THREE.TorusGeometry(r, r * .16, 8, K.hi ? 26 : 14), 0x3a4246); put(new THREE.TorusGeometry(r * 1.05, r * .06, 6, K.hi ? 26 : 14), 0xa8b0b0); if (K.hi) for (let i = 0; i < 10; i++) put(new THREE.CylinderGeometry(r * .07, r * .07, r * .42, 6).rotateX(H2).translate(cos(i * .628) * r * 1.13, sin(i * .628) * r * 1.13, 0), LT); };
-  both(s => {
-    // 靴子
-    puff(K, 'plain', s * .18, .05, .05, .25, .10, .44, { col: DK, e: .3 }); puff(K, 'paint', s * .18, .14, .04, .21, .16, .36, { col: S, e: .5 }); K.box('steel', s * .18, .12, .20, .20, .06, .10, { col: GR, b: .02 });
-    // 腿：小腿、膝、大腿、髖，各節方向略有不同
-    const A = [[s * .18, .20, -.01], [s * .195, .44, .03], [s * .185, .52, .035], [s * .165, .76, .0], [s * .13, .90, -.01]]; seg(A[0], A[1], .115, .135); joint(A[1], A[2], .125); seg(A[1], A[2], .12, .12, 0x2a3034); joint(A[2], A[3], .13); seg(A[2], A[3], .135, .155); joint(A[3], A[4], .15); seg(A[3], A[4], .15, .17, 0x2a3034); puff(K, 'paint', s * .19, .49, .14, .15, .17, .08, { col: S, k: .8, e: .5 }); K.box('plain', s * .19, .36, .155, .10, .035, .02, { col: 0xe0e4d8, b: 0 });
-    // 手臂：肩球、上臂、肘、前臂、手腕
-    const B = [[s * .32, 1.40, .0], [s * .43, 1.32, .02], [s * .49, 1.12, .05], [s * .505, 1.04, .08], [s * .50, .86, .22], [s * .49, .81, .27]]; joint(B[0], B[1], .135); seg(B[0], B[1], .14, .135); joint(B[1], B[2], .125); seg(B[1], B[2], .125, .105); joint(B[2], B[3], .10); seg(B[2], B[3], .098, .098, 0x2a3034); joint(B[3], B[4], .10); seg(B[3], B[4], .10, .082); joint(B[4], B[5], .078); seg(B[4], B[5], .07, .055, 0x3a4246, 'steel'); both(q => { K.bar('steel', [B[5][0] + q * .02, B[5][1], B[5][2]], [B[5][0] + q * .07, .74, .32], .032, { col: LT }); K.bar('steel', [B[5][0] + q * .07, .74, .32], [B[5][0] + q * .02, .69, .38], .026, { col: LT }); }); K.tube('steel', [[s * .40, 1.30, .14], [s * .52, 1.15, .18], [s * .56, 1.0, .20], [s * .53, .88, .28]], .010, { n: 14, col: CU });
-    // 肩燈、把手、背後的推進器
-    lathe(K, 'steel', [[0, 0], [.035, 0], [.055, .07], [.045, .08]], s * .25, 1.62, .13, { rx: H2, seg: 14, col: LT }); K.cyl('neon', s * .25, 1.62, .205, .042, .008, { axis: 'z', seg: 14, col: 0x8a9a94, k: .5 }); K.tube('steel', [[s * .24, 1.48, .16], [s * .30, 1.36, .27], [s * .27, 1.16, .27], [s * .22, 1.10, .20]], .014, { n: 12, col: YE }); K.ring('paint', s * .36, 1.16, -.24, .13, .03, { rx: 0, col: DK }); for (let i = 0; i < 3; i++) K.box('steel', s * .36 + cos(i * 2.1) * .05, 1.16 + sin(i * 2.1) * .05, -.24, .10, .035, .015, { rz: i * 2.1, rx: .4, col: CU }); K.cyl('steel', s * .36, 1.16, -.28, .03, .12, { axis: 'z', seg: 10 });
-  });
-  // 胸甲：兩片鑄件對接，中間一道法蘭
-  lathe(K, 'paint', [[0, .84], [.20, .84], [.27, .90], [.30, 1.02], [.335, 1.20], [.34, 1.32], [.31, 1.45], [.24, 1.54], [.20, 1.57], [0, 1.57]], 0, 0, 0, { seg: 36, col: S }); for (const [y, r, w] of [[.88, .262, .022], [1.10, .322, .020], [1.555, .222, .030]]) K.ring('steel', 0, y, 0, r, w, { col: y > 1.5 ? 0xa8b0b0 : 0x3a4246 }); if (K.hi) for (let i = 0; i < 18; i++) { const a = i * PI / 9; K.cyl('steel', cos(a) * .345, 1.10, sin(a) * .345, .012, .06, { seg: 6, col: LT }); K.cyl('steel', cos(a) * .24, 1.58, sin(a) * .24, .011, .03, { seg: 6, col: LT }); }
-  // 頭：半球形透明罩，外面四根護條
-  lathe(K, 'paint', [[.20, 1.57], [.225, 1.62], [.225, 1.76], [.19, 1.88], [.11, 1.955], [0, 1.975]], 0, 0, -.02, { seg: 32, col: S }); K.geo('steel', new THREE.TorusGeometry(.165, .028, 10, 32), 0, 1.75, .175, { col: 0xb0884a }); K.geo('glass', new THREE.SphereGeometry(.16, 26, 12, 0, 6.3, 0, 1.45).rotateX(H2), 0, 1.75, .165, { col: 0x0c2c38 }); if (K.hi) for (let i = 0; i < 14; i++) K.cyl('steel', cos(i * .449) * .165, 1.75 + sin(i * .449) * .165, .205, .010, .016, { axis: 'z', seg: 6, col: LT }); for (const a of [.785, 2.356]) K.tube('steel', [-1, -.6, 0, .6, 1].map(u => [cos(a) * u * .165, 1.75 + sin(a) * u * .165, .19 + .155 * Math.sqrt(1 - u * u)]), .007, { n: 14, col: LT }); K.box('paint', 0, 1.955, .0, .07, .06, .20, { col: DK, b: .02 });
-  // 胸前控制盒、壓力表、名牌
-  K.box('plain', 0, 1.24, .335, .26, .20, .07, { rx: -.05, col: 0x23292d, b: .015 }); gauge(K, -.065, 1.275, .368, .042, 1); gauge(K, .065, 1.275, .368, .042, 3.4); for (let i = 0; i < 4; i++) K.cyl('plain', -.075 + i * .05, 1.185, .374, .012, .014, { axis: 'z', seg: 8, col: [0x40a070, YE, 0xc83828, LT][i] }); dec(K, 'n' + no, 0, 1.44, .318, .13, .13, { rx: -.32, col: 0x14202a }); K.box('plain', .0, 1.0, .315, .17, .05, .012, { rx: .16, col: 0xe0e4d8, b: 0 });
-  // 背包：兩支氣瓶、管束、吊環
-  K.box('paint', 0, 1.26, -.36, .36, .62, .16, { col: S, k: .8, b: .04 }); both(s => { lathe(K, 'paint', [[0, 0], [.07, .01], [.08, .06], [.08, .52], [.05, .60], [.02, .63], [0, .63]], s * .11, .94, -.46, { seg: 18, col: 0x9aa4a6 }); K.tube('plain', [[s * .11, 1.57, -.46], [s * .24, 1.76, -.34], [s * .27, 1.74, -.14], [s * .22, 1.70, -.02]], .022, { n: 14, col: DK }); }); K.ring('steel', 0, 2.03, -.02, .05, .012, { rx: 0, col: LT }); K.tube('plain', [[0, 2.08, -.02], [.02, 2.2, -.05], [0, 2.36, -.08]], .010, { n: 6, col: DK });
-}
 /** 逃生艙：橘色圓筒穿過船殼，艙門往旁邊打開，看得到裡面的座椅 */
 function escape(K, b, lv) {
   const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, H = b.y1 - b.y0, D0 = b.z1 - b.z0, r = 1.58, y = 1.72; K.at(x, b.y0, z, PI); const f = D0 / 2; // 本地 +z 朝向平台
