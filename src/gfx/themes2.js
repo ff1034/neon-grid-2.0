@@ -9,7 +9,6 @@ const HDR = (c, k) => new THREE.Color(c).multiplyScalar(k), ADD = THREE.Additive
 
 export const LOOKS2 = {
   arena: { closed: true, fog: 0x241a3a, dens: .008, sky: [0x07060f, 0x120c20, 0x120c20], hemi: [0xb9a8ff, 0x4a2a4c, 2.2], sun: [0xfff0ff, 2.3], sunDir: [6, 60, 4], exposure: 1.15 },
-  sky: { noCity: true, fog: 0xc6d3e4, dens: .0042, sky: [0x2d5ea8, 0x8fb4de, 0xf3d9c2], cloud: [0xffffff, .55], disc: 1, hemi: [0xd6e6ff, 0x8f8a84, 1.9], sun: [0xffe3bd, 3.4], sunDir: [-34, 30, 26], exposure: .92, lit: 1 },
   magma: { closed: true, fog: 0x3a1a10, dens: .0095, sky: [0x0c0403, 0x1c0a06, 0x4a1a0a], cloud: [0x5a2010, .5], hemi: [0xffc09a, 0xff5a20, 1.7], sun: [0xffd2a8, 1.6], sunDir: [12, 50, -9], exposure: 1.15 },
   forge: { closed: true, fog: 0x2c1712, dens: .0105, sky: [0x100605, 0x1c0c08, 0x1c0c08], hemi: [0xffc8a6, 0x7a3a22, 2], sun: [0xffdcb8, 1.7], sunDir: [8, 50, 10], exposure: 1.15 },
   coast: { noCity: true, fog: 0xbfe2ee, dens: .0036, sky: [0x1f6fc4, 0x79bfe8, 0xe8f6f8], cloud: [0xffffff, .6], disc: 1, hemi: [0xdff2ff, 0xc9b894, 1.9], sun: [0xfff2d6, 3.6], sunDir: [26, 42, 20], exposure: .88, lit: 1 },
@@ -70,13 +69,6 @@ export const PROPS2 = {
 };
 
 export const DRESS2 = {
-  sky(K, lv) {
-    clouds(lv, -15, .95); clouds(lv, -24, 1); for (const b of lv.level.boxes) if (b.slab) under(K, b);
-    // 遠方的其他浮島
-    const R = rng(9); for (let i = 0; i < 9; i++) { const a = i * .7 + .3, r = 120 + R() * 90, x = cos(a) * r, z = sin(a) * r, y = -8 + R() * 30, w = 16 + R() * 22; K.at(x, y, z, R() * 3); K.box('coat', 0, 0, 0, w, 3, w * .6, { col: 0xa9b6c4, b: 0 }); K.box('coat', w * .1, 6, 0, w * .4, 10, w * .3, { col: 0xb9c6d2, b: 0 }); K.box('coat', -w * .2, 3, w * .1, w * .2, 5, w * .2, { col: 0x97a6b6, b: 0 }); K.cyl('coat', 0, -5, 0, .5, 8, { rt: w * .3, seg: 8, col: 0x8796a6 }); }
-    // 風向旗
-    for (const [x, z] of [[-47, -11], [-31, 18], [21, -23], [79, 19]]) { K.at(x, 0, z); K.cyl('steel', 0, 2.2, 0, .05, 4.4); const m = new THREE.Mesh(new THREE.ConeGeometry(.32, 2, 10, 1, true).rotateX(-PI / 2).translate(0, 0, 1), new THREE.MeshStandardMaterial({ color: 0xff6a2a, side: 2, roughness: .9 })); m.position.set(x, 4.2, z); lv.g.add(m); lv.anim.push(t => { m.rotation.x = .25 + sin(t * 3 + x) * .12; m.rotation.y = sin(t * 2.1 + z) * .15; }); }
-  },
   magma(K, lv) {
     lava(lv, -4.2); for (const b of lv.level.boxes) if (b.slab) { const [x, z, w, d] = mid(b); K.at(x, b.y0, z); for (const sx of [1, -1]) for (const sz of [1, -1]) if (w > 5 && d > 5) K.box('concrete', sx * (w / 2 - 1), -2.5, sz * (d / 2 - 1), 1.4, 5, 1.4, { col: 0x59483e, b: 0 }); both(s => { K.box('coat', 0, b.y1 - b.y0 - .1, s * d / 2, w, .24, .1, { col: YE, k: .8, b: 0 }); K.box('coat', s * w / 2, b.y1 - b.y0 - .1, 0, .1, .24, d, { col: YE, k: .8, b: 0 }); }); }
     embers(lv, 1);

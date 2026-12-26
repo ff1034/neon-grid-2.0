@@ -4,6 +4,7 @@ import { DECAL as D } from './kit.js';
 import { PROPS2, DRESS2, STYLE } from './themes2.js';
 import { gridWall, gridCeil, dressGrid } from './grid.js';
 import { arenaWall, arenaCeil, dressArena } from './arena.js';
+import { dressSky } from './sky.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, YE = 0xc9981c, DK = 0x22262b, GR = 0x4a5259, LT = 0x9aa3ab;
 const mid = b => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0, b.y1 - b.y0];
 const rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -69,4 +70,4 @@ export function ceil(K, b, lv) {
 
 /** 各主題額外的東西 */
 export const DRESS = {};
-DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena;
+DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena; DRESS.sky = dressSky;

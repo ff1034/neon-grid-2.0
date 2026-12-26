@@ -11,6 +11,9 @@ import { ARENA_AIR } from './arena.js';
 import { ARENA_PROPS } from './arenaprops.js';
 import { artAtlas } from './arenafx.js';
 import { ctlAtlas } from './arenactl.js';
+import { skyAtlas } from './skyfx.js';
+import { SKY_AIR, SKY_LOOK } from './sky.js';
+import { SKY_PROPS } from './skyprops.js';
 import { rampH } from '../sim/geo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -33,9 +36,9 @@ function addBox(B, b, col = WHITE) {
   if (y0 > .3) B.quad(V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1), V(0, -1, 0), col, [...T(x0, z0), ...T(x1, z0), ...T(x1, z1), ...T(x0, z1)], [.7, .7, .7, .7]);
 }
 
-let matCache = null; const OVER = { grid: GRID_PROPS, arena: ARENA_PROPS }, AIRS = { grid: AIR, arena: ARENA_AIR };
+let matCache = null; const OVER = { grid: GRID_PROPS, arena: ARENA_PROPS, sky: SKY_PROPS }, AIRS = { grid: AIR, arena: ARENA_AIR, sky: SKY_AIR };
 export const LOOKS = {
-  ...LOOKS2,
+  ...LOOKS2, sky: SKY_LOOK,
   dawn: { fog: 0x3a4258, dens: .0082, sky: [0x18233f, 0x5a5a80, 0xd89a78], hemi: [0xb0bce8, 0x6a5448, 2.7], sun: [0xffd0a8, 2.6], sunDir: [34, 30, 14], exposure: 1.18 },
   undergrid: { closed: true, fog: 0x15202b, dens: .011, sky: [0x05080c, 0x0b1118, 0x0b1118], hemi: [0x9fb4d0, 0x4c4034, 2.3], sun: [0xffe6c8, 1.5], sunDir: [9, 50, 6], exposure: 1.2 },
   rainnight: { fog: 0x222d3d, dens: .0095, sky: [0x0c1320, 0x27364e, 0x453f49], hemi: [0x93aedb, 0x4a4038, 2.7], sun: [0xb4ccff, 2.3], sunDir: [-30, 48, 22], rain: 1, exposure: 1.2 } };
@@ -46,17 +49,17 @@ export class LevelView {
     const M = this.mats = matCache ||= makeMaterials(mobile, mobile ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy())), batches = {}, bat = n => batches[n] ||= (m => new Batch(m.mat, m.tile))(M[n] || (n === 'ceil' && /coast|tower|nulla/.test(th || '') ? M.white : M.concrete));
     const [bx0, bz0, bx1, bz1] = level.bounds, col = new THREE.Color();
     // 地面：街道柏油、騎樓與廣場石板
-    if (th === 'arena') { artAtlas(M, mobile); ctlAtlas(M, mobile); } if (level.floors) for (const [a, b, c, d, m, q] of level.floors) addBox(bat(m), { x0: a, x1: c, z0: b, z1: d, y0: -.5, y1: 0 }, new THREE.Color(q ?? 0xffffff)); else if (th) { if ((level.base ?? 0) === 0) addBox(bat(level.floorMat || 'floor'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); } else addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of th ? level.paved || [] : [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
-    const K = this.K = new Kit(M, !mobile, level.zones); const CLEAN = /arena|sky|coast|tower|nulla|rail/.test(th || ''); if (CLEAN) this.K.alias = th === 'arena' ? { coat: 'paint', metal: 'stage' } : { coat: 'paint' }; this.shop = []; this.pools = [];
+    if (th === 'arena' || th === 'sky') { artAtlas(M, mobile); ctlAtlas(M, mobile); } if (th === 'sky') skyAtlas(M, mobile); if (level.floors) for (const [a, b, c, d, m, q] of level.floors) addBox(bat(m), { x0: a, x1: c, z0: b, z1: d, y0: -.5, y1: 0 }, new THREE.Color(q ?? 0xffffff)); else if (th) { if ((level.base ?? 0) === 0) addBox(bat(level.floorMat || 'floor'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); } else addBox(bat('asphalt'), { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y0: -.5, y1: 0 }); for (const [a, b, c, d] of th ? level.paved || [] : [[2, -38, 46, 40]]) bat('paving').quad(V(a, .012, d), V(c, .012, d), V(c, .012, b), V(a, .012, b), V(0, 1, 0), WHITE, [a / 4, d / 4, c / 4, d / 4, c / 4, b / 4, a / 4, b / 4]);
+    const K = this.K = new Kit(M, !mobile, level.zones); const CLEAN = /arena|sky|coast|tower|nulla|rail/.test(th || ''); if (CLEAN) this.K.alias = th === 'arena' ? { coat: 'paint', metal: 'stage' } : { coat: 'paint', metal: 'sdeck' }; this.shop = []; this.pools = [];
     for (const b of level.boxes) {
-      const PP = OVER[th]?.[b.f || (b.screen ? 'screenWall' : '')]; if (PP) { PP(K, b, this); continue; } if (b.f) { TH.PROPS[b.f](K, b, this); continue; } if (b.screen) { TH.PROPS.screenWall(K, b, this); continue; } if (b.hidden) continue;
+      const PP = OVER[th]?.[b.f || (b.screen ? 'screenWall' : b.trim ? 'barrier' : b.m === 'corr' ? 'container' : b.m === 'crate' ? 'crate' : '')]; if (PP) { PP(K, b, this); continue; } if (b.f) { TH.PROPS[b.f](K, b, this); continue; } if (b.screen) { TH.PROPS.screenWall(K, b, this); continue; } if (b.hidden) continue;
       const f = b.car ? 'car' : b.stall ? 'stall' : b.dumpster ? 'dumpster' : b.planter ? 'planter' : b.pillar || b.pylon ? 'pillar' : b.panel ? 'cabinet' : b.m === 'corr' ? 'container' : b.m === 'crate' ? 'crate' : b.trim ? 'barrier' : null; if (f) { PR[f](K, b, this); continue; }
       if (b.m === 'rail') { this.rail(bat('rail'), b); continue; }
       const name = th === 'arena' && b.m === 'metal' ? 'stage' : b.roof && b.m === 'metal' ? 'corr' : M[b.m] ? b.m : 'concrete'; col.set(b.roof && b.m === 'metal' ? 0x6d747a : 0xffffff); if (b.seed) col.set([0xffffff, 0xe6dccf, 0xd3dade, 0xddd6c8, 0xc2cbd0][b.seed % 5]); if (b.col) col.set(b.col); addBox(bat(b.ceil ? b.cm || 'ceil' : name), b, col); if (b.wall) TH.wall(K, b, this); if (b.ceil) TH.ceil(K, b, this);
       if (b.bld && !b.plain) PR.facade(K, b, this); if (b.deck) PR.deck(K, b); if (b.tower) { PR.tower(K, b); this.tower(b); } if (b.plinth) PR.plinth(K, b);
     }
     for (const r of level.ramps) { PR.ramp(K, r); if (r.m === 'metal') continue; const B = bat(M[r.m] ? r.m : 'concrete'), t = B.t, c = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]].map(([x, z]) => V(x, rampH(r, x, z), z)), up = V(0, 0, 0).crossVectors(c[3].clone().sub(c[0]), c[1].clone().sub(c[0])).normalize(); B.quad(c[0], c[3], c[2], c[1], up, WHITE, [c[0], c[3], c[2], c[1]].flatMap(p => [p.x / t, p.z / t])); for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4], a0 = V(a.x, r.y0, a.z), b0 = V(b.x, r.y0, b.z); if (a.y - r.y0 < .01 && b.y - r.y0 < .01) continue; const n = V(0, 0, 0).crossVectors(V(0, 1, 0), b.clone().sub(a).setY(0)).normalize(), h = q => Math.hypot(q.x, q.z) / t; B.quad(b0, a0, a, b, n.negate(), WHITE, [h(b0), 0, h(a0), 0, h(a), a.y / t, h(b), b.y / t], [.55, .55, 1, 1]); } }
-    for (const k in batches) { const m = batches[k].mesh(); m.name = k; if (/asphalt|paving|floor|ceil|tile|sand|terrazzo|epoxy|stage|plate|gravel|rib/.test(k)) m.castShadow = false; this.g.add(m); }
+    for (const k in batches) { const m = batches[k].mesh(); m.name = k; if (/asphalt|paving|floor|ceil|tile|sand|terrazzo|epoxy|stage|sdeck|plate|gravel|rib/.test(k)) m.castShadow = false; this.g.add(m); }
     for (const b of level.boxes) if (b.panel) this.cabinet(b); if (th) TH.DRESS[th](K, this); else { PR.warehouse(K, this); PR.outside(K, this); PR.street(K, this); } this.signs(); this.lamps(renderer); this.lights(); if (this.L.rain) this.rain(); if (!th) this.steam(); if (!this.L.closed && !this.L.noCity) this.traffic(); this.tris = K.build(this.g); this.environment(renderer);
   }
   /** 欄杆：立柱加三道橫桿，看得穿 */
@@ -86,6 +89,7 @@ export class LevelView {
   lights() {
     const L = this.L; this.g.add(this.hm = new THREE.HemisphereLight(L.hemi[0], L.hemi[1], L.hemi[2])); const s = this.sun = new THREE.DirectionalLight(L.sun[0], L.sun[1]); s.position.set(...L.sunDir); if (!this.mobile) { s.castShadow = true; s.shadow.mapSize.set(2048, 2048); const c = s.shadow.camera; c.left = c.bottom = -36; c.right = c.top = 36; c.near = 5; c.far = 130; s.shadow.bias = -.0006; s.shadow.normalBias = .04; } this.g.add(s, s.target);
     this.pts = Array.from({ length: this.mobile ? 3 : 7 }, () => { const p = new THREE.PointLight(0xffffff, 0, 30, 1.6); this.g.add(p); return p; });
+    if (this.level.theme === 'sky') { this.tm = { value: 0 }; return; }
     const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { cl: { value: new THREE.Color(L.cloud?.[0] || 0) }, ck: { value: L.cloud?.[1] || 0 }, sd: { value: new THREE.Vector3(...L.sunDir).normalize() }, sk: { value: L.disc || 0 }, t: this.tm = { value: 0 }, a: { value: new THREE.Color(L.sky[0]) }, b: { value: new THREE.Color(L.sky[1]) }, c: { value: new THREE.Color(L.sky[2]) } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform float t,ck,sk;uniform vec3 a,b,c,cl,sd;varying vec3 p;float h(vec2 q){vec2 a=fract(q*vec2(.1031,.1130)+.5);a+=dot(a,a.yx+3.333);return fract((a.x+a.y)*a.x*7.31);}float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 d=normalize(p);float y=d.y;vec3 k=mix(c,mix(b,a,smoothstep(.05,.6,y)),smoothstep(-.02,.22,y));vec2 q=d.xz/(max(y,.02)+.22)*1.6+t*.008;float f=n(q)*.5+n(q*2.1+3.)*.28+n(q*4.3)*.15+n(q*9.)*.07;f=smoothstep(.34,.78,f);vec3 g=mix(vec3(.10,.13,.20),vec3(.34,.22,.30),smoothstep(.5,.05,y));if(ck>0.){k=mix(k,cl,f*ck*smoothstep(-.02,.12,y));float s=max(dot(d,sd),0.);k+=sk*vec3(1.,.86,.62)*(pow(s,900.)*6.+pow(s,24.)*.35);}else k+=g*f*(.35+.75*smoothstep(.75,.05,y));gl_FragColor=vec4(k,1.);
@@ -119,6 +123,7 @@ export class LevelView {
   }
   environment(renderer) {
     const s = new THREE.Scene(), L = this.L, add = (w, h, c, k, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    if (this.level.theme === 'sky') { s.background = new THREE.Color(0x8fa8d4); add(120, 120, 0xe8d8d4, .8, 0, -14, 0); for (let i = 0; i < 12; i++) { const a = i * .524; add(11, 5, new THREE.Color(0x8a90b8).lerp(new THREE.Color(0xffb078), Math.max(0, Math.cos(a - .848)) ** 2), 1.1, Math.cos(a) * 20, 1.5, Math.sin(a) * 20); } add(4, 4, 0xffd8a8, 16, 12.8, 6.4, 14.5); add(50, 50, 0x4a74b8, .9, 0, 26, 0); const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(s, .02, .1, 100).texture; pm.dispose(); return; }
     s.background = new THREE.Color(L.sky[1]).multiplyScalar(.55); add(80, 80, 0x0a0c10, 1, 0, -14, 0); for (let i = 0; i < 9; i++) { const a = i * .7, ar = this.level.theme === 'arena', c = (ar ? [0x8f7cff, 0x9fc4ff, 0xff4fa0, 0x6fa8ff, 0x49c8ff, 0xb06bff, 0xff6ab8, 0xd0c4ff, 0xd6e6ff] : [0xffc88a, 0x9fc4ff, 0xff4fa0, 0xffc88a, 0x49c8ff, 0xffe2b0, 0xffc88a, 0x7dffb0, 0xd6e6ff])[i]; add(i % 3 ? 1.6 : 7, i % 3 ? 2.2 : 1.8, c, i % 3 ? 14 : ar ? 2.2 : 4, Math.cos(a) * 20, 4 + (i % 4) * 2.4, Math.sin(a) * 20); } add(12, 8, 0x9fb6dd, 1.6, -10, 24, 8);
     const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(s, .02, .1, 100).texture; pm.dispose();
   }
