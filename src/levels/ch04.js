@@ -42,6 +42,7 @@ for (const b of boxes) if (b.deck) { b.m = 'sdeck'; b.col = 0xd4dce4; }
 export default {
   id: 'ch04', no: 4, title: '天穹要塞', sub: '雲層之上 6,200 公尺・日出', next: '第 5 章「熔岩之上」', quote: '「你也會做夢嗎？」所有貨運，都從同一個地方出發。', bounds: [-76, -40, 122, 40], base: -60, boxes, ramps, start: [-55, 0, 4, E], theme: 'sky', look: 'sky', zones: [-30, 22, 62], menu: [-20, 3, 0, 40, 3, 4],
   inside: p => p.x > 62 && p.x < 84 && p.y < 7, surf: () => 'metal',
+  torn: [10, 14, -11.05],
   wind: { dir: [0, 1], f: 3, on: 4, gap: 7, from: 1, until: 6 },
   signs: [{ x: -29.6, y: 4.2, z: 12, yaw: E, w: .1, h: .1, t: '', s: '', c: '#6fd0ff' }, { x: 61.9, y: 5.6, z: 0, yaw: W * -1, w: 7, h: 1.4, t: '航行管制', s: 'FLIGHT CONTROL', c: '#6fd0ff' }, { x: 83.7, y: 5.6, z: 0, yaw: -W, w: 6, h: 1.3, t: '頂層甲板', s: 'UPPER DECK', c: '#c79bff' }].slice(1),
   lights: [[68, 6.8, -10, 0xe8f4ff], [68, 6.8, 10, 0xe8f4ff], [78, 6.8, 0, 0xe8f4ff], [12, 2.9, 12.5, 0xe8f4ff, 9, true]],
