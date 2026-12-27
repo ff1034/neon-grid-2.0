@@ -27,6 +27,7 @@ export class Kit {
     for (let i = 0; i < P.length; i += 3) { p.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(this.w); n.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(nm).normalize(); B.p.push(p.x, p.y, p.z); B.n.push(n.x, n.y, n.z); const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z); if (ay > ax && ay > az) B.u.push(p.x / t, p.z / t); else if (ax > az) B.u.push(p.z / t, p.y / t); else B.u.push(p.x / t, p.y / t);
       // 貼近地面的部分漸暗，朝下的面也暗一點：便宜的接觸陰影
       const s = neon || this.flat ? 1 : (.5 + .5 * Math.min(1, Math.max(0, p.y) / .55)) * (n.y < -.5 ? .6 : 1); B.c.push(C.r * s, C.g * s, C.b * s); }
+    if (o.uv) for (let i = 0, U = o.uv, q = B.u.length - U.length; i < U.length; i++) B.u[q + i] = U[i]; // 用幾何自己的貼圖座標
     for (let i = 0; i < I.length; i++) B.i.push(k + I[i]); return this;
   }
   box(mat, x, y, z, w, h, d, o = {}) { const b = o.b === 0 || !this.hi ? 0 : Math.min(o.b ?? .012, w * .3, h * .3, d * .3); return this.put(mat, bevelBox(w, h, d, b), x, y, z, o); }

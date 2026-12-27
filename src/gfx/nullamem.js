@@ -9,6 +9,7 @@ import { FORGE_PROPS } from './forgeprops.js';
 import { COAST_PROPS } from './coastprops.js';
 import { DEEP_PROPS } from './deepprops.js';
 import { LOCK_PROPS } from './lockprops.js';
+import { STREET_GEAR } from './streetgear.js';
 import { RAIN_PROPS } from './rainprops.js';
 import { AIR_PROPS } from './airprops.js';
 import { TOWER_PROPS } from './towermore.js';
@@ -20,7 +21,7 @@ import { MEM, NK, rng } from './nullafx.js';
 const { PI, abs, cos, sin, max, min, round, floor } = Math, H2 = PI / 2;
 const PA = { coat: 'paint', metal: 'sdeck' }, FINE = { ...PA, plain: 'gel', cloth: 'weave', steel: 'brush' };
 /** 各章的道具表，與那一章慣用的材質替換 */
-const FROM = { rain: [RAIN_PROPS, { klit: 'rlit', kdec: 'rdec', nlitL: 'nlitR' }], lock: [LOCK_PROPS, { room: 'roomL', lit: 'litD' }], grid: [GRID_PROPS], arena: [ARENA_PROPS, { coat: 'paint', metal: 'stage' }], sky: [SKY_PROPS, PA], magma: [MAGMA_PROPS], forge: [FORGE_PROPS], coast: [COAST_PROPS, { ...PA, wood: 'oak', concrete: 'cast' }], deep: [DEEP_PROPS], rail: [AIR_PROPS, FINE], tower: [TOWER_PROPS, FINE] };
+const FROM = { rain: [{ ...RAIN_PROPS, ...STREET_GEAR }, { klit: 'rlit', kdec: 'rdec', nlitL: 'nlitR' }], lock: [{ ...LOCK_PROPS, ...STREET_GEAR }, { room: 'roomL', lit: 'litD' }], grid: [GRID_PROPS], arena: [ARENA_PROPS, { coat: 'paint', metal: 'stage' }], sky: [SKY_PROPS, PA], magma: [MAGMA_PROPS], forge: [FORGE_PROPS], coast: [COAST_PROPS, { ...PA, wood: 'oak', concrete: 'cast' }], deep: [DEEP_PROPS], rail: [AIR_PROPS, FINE], tower: [TOWER_PROPS, FINE] };
 /** 用指定章節的道具與材質畫一個方塊 */
 export function mem(K, b, lv) {
   if (b.vh) b = { ...b, y1: b.y0 + b.vh }; const [P, al] = FROM[b.th], f = P[b.p] || PR[b.p] || TH.PROPS[b.p], a0 = K.alias; if (!f) throw new Error('mem ' + b.th + '.' + b.p); K.alias = al; f(K, b, lv); K.alias = a0;

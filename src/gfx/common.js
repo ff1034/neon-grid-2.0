@@ -72,7 +72,8 @@ export function crate(K, b) { fine(K, () => {
   both(s => K.box('steel', s * L * .30, H + .002, 0, .035, .006, W - .02, { col: 0x8a949a, b: 0 }));
 }); }
 /** 堆高機、棧板直接用第 1、9 章的版本 */
-export const forklift = (K, b, lv) => LP.forklift(K, b, lv);
+/** 堆高機的新版在 streetgear.js；那邊會用到這個檔案，所以載入後再回頭登記，避免互相引用 */
+export const NEWER = {}, forklift = (K, b, lv) => NEWER.forklift(K, b, lv);
 export function pallet(K, b, lv) { LP.pallet(K, b, lv); if (b.k !== 2) return; const [L, W, H] = set(K, b, 0), ny = round((H - .14) / .2); quiet(K, () => { for (let j = 0; j < ny; j++) at(K, 0, 0, 0, 0, () => both(s => both(q => { const y = .235 + j * .2; if (j % 2) { K.quad('decal', q * L * .25, y, s * (W * .49 + .006), .30, .075, D.sten, { ry: s > 0 ? 0 : PI, col: 0x2a4a68 }); K.quad('decal', s * (L * .5 + .006), y, q * W * .32, .24, .12, D.logo2, { col: 0x9a3020, ry: s * H2 }); } else { K.quad('decal', s * (L * .49 + .004), y, q * W * .25, .30, .075, D.sten, { ry: s * H2, col: 0x2a4a68 }); K.quad('decal', q * L * .32, y, s * (W * .5 + .006), .24, .12, D.logo2, { col: 0x9a3020, ry: s > 0 ? 0 : PI }); } }))); }); }
 /** 後台的倉儲貨架：紙箱、桶、塑膠箱（第 1、9 章的版本） */
 export const shelf = (K, b, lv) => LP.shelf(K, b, lv);

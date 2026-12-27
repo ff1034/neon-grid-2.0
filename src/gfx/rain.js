@@ -1,4 +1,5 @@
 // 第 1 章「雨巷訊號」的場景布置：營業中的夜市、滴水的屋簷、外場賽轉播、積水與雜物
+import { STREET_GEAR } from './streetgear.js';
 import * as THREE from 'three';
 import { DECAL as D } from './kit.js';
 import { both } from './grid.js';
@@ -20,7 +21,7 @@ const guard = (K, x, z, ry) => { K.at(x, 0, z, ry); K.box('plain', 0, .035, 0, 1
 function canopy(K, lv, x, y, z, ry, w, d, col) { K.at(x, 0, z, ry); const n = K.hi ? round(w / .11) : 12, R = [0, 1].map(j => Array.from({ length: n + 1 }, (_, i) => [-w / 2 + i * w / n, y - j * d * .22 + (i % 2) * .03, .04 + j * d])); K.geo('coat', skin(R, { two: true }), 0, 0, 0, { col }); both(s => { K.bar('steel', [s * (w / 2 - .1), y - .04, .04], [s * (w / 2 - .1), y - d * .22 - .04, d], .04, { col: GR }); K.bar('steel', [s * (w / 2 - .1), y - .75, .04], [s * (w / 2 - .1), y - d * .15 - .05, d * .7], .03, { col: GR }); }); K.box('coat', 0, y - d * .22 - .05, d + .05, w + .04, .09, .1, { col: 0x4e595f, b: .015 }); drip(lv, K, [-w / 2, y - d * .22 - .1, d + .08], [w / 2, y - d * .22 - .1, d + .08], 6); }
 
 export function dressRain(K, lv) {
-  const R = rng(21), lvl = lv.level; lv.src2 ||= []; for (const b of lvl.vis || []) P[b.f](K, b, lv);
+  const R = rng(21), lvl = lv.level; lv.src2 ||= []; for (const b of lvl.vis || []) (STREET_GEAR[b.f] || P[b.f])(K, b, lv);
   const clear = (x, z, r) => !lvl.boxes.some(b => b.y0 < .3 && b.y1 > .05 && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) && !lvl.ramps.some(b => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r), flat = (n, x, z, w, h, ry = 0, y = .036) => { K.at(x, y, z, ry); quiet(K, () => dec(K, n, 0, 0, 0, w, h, { rx: -H2 })); };
   /* ----- 街道兩端的牆 ----- */
   endwall(K, lv, 74.5, 0, -H2, 19.6, 13.6, q => q < -9 || q > 9.2);
