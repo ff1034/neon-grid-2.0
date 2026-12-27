@@ -22,6 +22,10 @@ export function airMats(M) {
   // 織布：一上一下的經緯紗
   const wv = (x, y) => { const o = ((x >> 3) + (y >> 3)) % 2, u = (x % 8 - 3.5) / 4, v = (y % 8 - 3.5) / 4; return 1 - (o ? u * u : v * v); };
   M.weave = { own: 1, tile: .028, mat: S({ side: THREE.DoubleSide, roughness: .95, map: gtex(64, (x, y) => .80 + .20 * wv(x, y), true), bumpMap: gtex(64, (x, y) => .3 + .7 * wv(x, y)), bumpScale: .22 }) };
+  // 外套布料：磨毛的羊毛、微亮的尼龍
+  const fz = noise(256, 90, 61), fy = noise(256, 34, 67), tw = (x, y) => .5 + .5 * sin((x + y) * PI / 4);
+  M.wool = { own: 1, tile: .16, mat: S({ side: THREE.DoubleSide, roughness: 1, map: gtex(256, (x, y) => .80 + (fz(x, y) - .5) * .30 + (fy(x, y) - .5) * .10 + tw(x, y) * .04, true), bumpMap: gtex(256, (x, y) => fz(x, y) * .6 + tw(x, y) * .4), bumpScale: .25 }) };
+  M.nylon = { own: 1, tile: .10, mat: S({ side: THREE.DoubleSide, roughness: .52, bumpMap: gtex(256, (x, y) => b(x, y) * .7 + c(x & 127, y & 127) * .3), bumpScale: .20 }) };
   // 髮絲紋不鏽鋼
   const h = noise(256, 128, 41), d = noise(256, 4, 9); M.brush = { own: 1, tile: .5, mat: S({ metalness: .78, roughness: .55, map: gtex(256, (x, y) => .88 + (h((x * 3 + y * 0) & 255, y >> 5) - .5) * .035 + (d(x, y) - .5) * .05, true), roughnessMap: gtex(256, (x, y) => .62 + (h(x, y >> 5) - .5) * .16 + (d(x, y) - .5) * .20) }) };
   M.leath = { tile: .09, mat: S({ roughness: .50, bumpMap: gtex(128, l), bumpScale: .45, map: gtex(128, (x, y) => .86 + l(x, y) * .14, true) }) };
