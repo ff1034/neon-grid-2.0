@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { WEAPONS } from '../sim/data.js';
+import { modModel } from './mods.js';
 
 export const MOBILE = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('./vendor/draco/').preload()), cache = {};
@@ -19,8 +20,11 @@ export const have = n => ready[n];
 const GUNS = [
   { id: 'gun_pulse', L: [0, -.020, -.205], mag: [0, -.10, .18], ads: .101, fp: [.150, -.165, -.46], tp: [.105, .135, -.27] },
   { id: 'gun_arc', L: [0, -.030, -.215], mag: [0, -.03, -.05], ads: .104, fp: [.150, -.160, -.47], tp: [.105, .135, -.27] },
-  { id: 'gun_rail', L: [0, -.026, -.255], mag: [0, -.07, -.09], ads: .101, fp: [.155, -.165, -.45], tp: [.105, .135, -.26] }];
-export const GUN_FILES = GUNS.map(g => g.id);
+  { id: 'gun_rail', L: [0, -.026, -.255], mag: [0, -.07, -.09], ads: .101, fp: [.155, -.165, -.45], tp: [.105, .135, -.26] },
+  { id: 'gun_mp', L: [0, -.026, -.205], mag: [0, -.10, -.11], ads: .1005, fp: [.145, -.160, -.44], tp: [.105, .135, -.27] },
+  { id: 'gun_lm', L: [0, -.036, -.285], mag: [0, -.09, -.15], ads: .1175, fp: [.160, -.175, -.40], tp: [.105, .135, -.26] },
+  { id: 'gun_pl', L: [0, -.016, -.245], mag: [0, .00, -.096], ads: .1235, fp: [.155, -.170, -.44], tp: [.105, .135, -.27] }];
+export const GUN_FILES = GUNS.slice(0, 3).map(g => g.id);
 /* 手腕相對握點的位置，與手掌相對持槍動作的轉角（左手翻到護木下方） */
 export const HOLD = { R: [.016, -.052, .088], L: [0, -.060, .080], Lrot: [0, -.45, .85] };
 
@@ -83,7 +87,7 @@ export class ActorView {
   }
   setGun(wi) { if (this.wi === wi) return; if (this.gun) { this.gun.removeFromParent(); freeze(this.gun); } this.wi = wi; this.gun = gunModel(GUNS[wi].id + '_low', this.a.foe ? this.glow : WEAPONS[wi].color); this.g.add(this.gun); this.muzzle = this.gun.getObjectByName('Muzzle'); }
   set(k, ts = 1) { const a = this.act[k]; a.setEffectiveTimeScale(ts); if (this.base === k) return; if (this.base) this.act[this.base].fadeOut(.16); a.reset().setEffectiveWeight(1).fadeIn(.16).play(); this.base = k; }
-  once(k, d) { if (k === 'fire') { this.kick = [.55, 1, 1][this.wi]; this.hot = 1.2; } else if (k === 'reload') this.rt = this.rd = d; else this.act[k].reset().setEffectiveWeight(5).play(); }
+  once(k, d) { if (k === 'fire') { this.kick = [.55, 1, 1, .45, .7, 1][this.wi]; this.hot = 1.2; } else if (k === 'reload') this.rt = this.rd = d; else this.act[k].reset().setEffectiveWeight(5).play(); }
   down() { this.act.aim.stop(); this.set('death', 1.15); this.rt = 0; this.bones.hand_r.attach(this.gun); if (this.rig) this.bones.spine_03.attach(this.rig); if (this.shield) this.shield.visible = false; }
   up() { this.act.death.stop(); this.base = null; this.act.aim.reset().setEffectiveWeight(6).play(); this.g.add(this.gun); this.gun.scale.setScalar(1); Object.assign(this.p, this.a.pos); }
   update(dt, scan) {
@@ -112,13 +116,27 @@ function armsOnly(mesh) {
 export class ViewModel {
   constructor() {
     this.s = new THREE.Scene(); this.c = new THREE.PerspectiveCamera(56, 1, .02, 10); this.s.add(this.hemi = new THREE.HemisphereLight(0xa9bddc, 0x2a2724, 1.1)); const k = new THREE.DirectionalLight(0xdce8ff, 1.7); k.position.set(-1, 2, 1.4); this.s.add(k); const r = new THREE.DirectionalLight(0xff4f9a, .9); r.position.set(2, .4, -.6); this.s.add(r); this.pt = new THREE.PointLight(0xffffff, 0, 3); this.pt.position.set(.1, .1, -.8); this.s.add(this.pt);
-    this.h = new THREE.Group(); this.s.add(this.h); this.m = GUNS.map((G, i) => { const g = gunModel(G.id, WEAPONS[i].color, false); g.userData.cells = []; g.traverse(o => { if (/^Cell_\d+$/.test(o.name)) g.userData.cells.push(o); }); g.userData.cells.sort((a, b) => a.name.slice(5) - b.name.slice(5)); this.h.add(g); return g; });
+    this.h = new THREE.Group(); this.s.add(this.h); this.m = []; for (let i = 0; i < 3; i++) this.addGun(i);
     this.rig = new THREE.Group(); this.s.add(this.rig); this.kick = this.bob = this.sx = this.sy = this.ads = this.t = this.ry = 0; this.back = 8;
   }
   setOp(o) {
     if (this.op === o.id) return; this.op = o.id; if (this.arm) { this.rig.remove(this.arm); freeze(this.arm); } const gltf = ready[o.id], m = this.arm = skin(SkeletonUtils.clone(gltf.scene), o.color, false); this.ref = handRef(gltf); m.traverse(o => { if (o.isSkinnedMesh) { o.frustumCulled = false; armsOnly(o); } }); m.rotation.y = Math.PI; this.rig.add(m); const mx = new THREE.AnimationMixer(m); mx.clipAction(clip('Pistol_Idle_Loop')).play(); mx.update(0); this.B = bonesOf(m);
     // 肩膀放在鏡頭下方偏前，手才搆得到護木
     this.rig.position.set(0, 0, 0); this.rig.updateMatrixWorld(true); const l = pos(this.B.upperarm_l, V3()), r = pos(this.B.upperarm_r, V3()); this.rig.position.set(.085, -.275, -.19).sub(l.add(r).multiplyScalar(.5));
+  }
+  addGun(i) { const g = this.m[i] = gunModel(GUNS[i].id, WEAPONS[i].color, false); g.userData.cells = []; g.traverse(o => { if (/^Cell_\d+$/.test(o.name)) g.userData.cells.push(o); }); g.userData.cells.sort((a, b) => a.name.slice(5) - b.name.slice(5)); g.visible = false; this.h.add(g); }
+  /** 解鎖的槍用到才下載；false 代表下載失敗 */
+  async needGuns(L) { const R = await Promise.all(L.map(async i => { if (this.m[i]) return true; if (!await need([GUNS[i].id])) return false; if (!this.m[i]) this.addGun(i); return true; })); return R.every(Boolean); }
+  /** 換上配件模型 */
+  setMods(mods) {
+    this.m.forEach((g, i) => { const id = mods?.[WEAPONS[i].id] || null; if (g.userData.mod === id) return; g.userData.part?.traverse(o => o.isMesh && o.geometry.dispose()); g.userData.part?.removeFromParent(); g.userData.mod = id; const p = g.userData.part = modModel(i, id, WEAPONS[i].color); if (p) g.add(p); });
+  }
+  /** 把槍（含配件）拍到畫布上，選裝畫面用。借用主畫面的繪圖器，拍完就還 */
+  photo(R, wi, mod, cv) {
+    const P = this.ps ||= (() => { const s = new THREE.Scene(), h = new THREE.HemisphereLight(0xbfd0ea, 0x30343c, 1.5), k = new THREE.DirectionalLight(0xffffff, 3.2), r = new THREE.DirectionalLight(0x8fc8ff, 1.6); k.position.set(1.4, 2, .6); r.position.set(-.6, .5, -2); s.add(h, k, r); return { s, c: new THREE.PerspectiveCamera(20, 2, .1, 10) }; })();
+    P.s.environment = this.s.environment; P.s.environmentIntensity = 1.1; const g = this.m[wi].clone(true); g.children.filter(o => o !== g.children[0]).forEach(o => g.remove(o)); g.visible = true; g.traverse(o => { o.visible = true; }); const part = modModel(wi, mod, WEAPONS[wi].color); if (part) g.add(part); P.s.add(g);
+    const b = new THREE.Box3().setFromObject(this.m[wi].children[0]), w = cv.width, h = cv.height; g.position.set(0, 0, 0); g.updateMatrixWorld(true); b.setFromObject(g); const c = b.getCenter(V3()), sz = b.getSize(V3()), t = Math.tan(10 * Math.PI / 180); P.c.aspect = w / h; const d = Math.max(sz.z * .5 / (t * w / h), sz.y * .5 / t) * 1.12 + sz.x; P.c.position.set(c.x + d * .96, c.y + d * .16, c.z - d * .24); P.c.lookAt(c); P.c.updateProjectionMatrix();
+    const pr = R.getPixelRatio(), v = R.getViewport(new THREE.Vector4()), H = R.domElement.height, vw = w / pr, vh = h / pr; R.setScissorTest(true); R.setViewport(0, H / pr - vh, vw, vh); R.setScissor(0, H / pr - vh, vw, vh); const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.setClearColor(0x10161f, 1); R.clear(); R.render(P.s, P.c); const x = cv.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(R.domElement, 0, 0, w, h, 0, 0, w, h); R.setClearColor(cc, ca); R.setScissorTest(false); R.setViewport(v); P.s.remove(g); part?.traverse(o => o.isMesh && o.geometry.dispose());
   }
   fire(w) { this.kick = w.kick; this.back = 9 - w.kick * 2.6; this.pt.color.set(w.color); this.pt.intensity = 3; }
   update(dt, a, w, look) {

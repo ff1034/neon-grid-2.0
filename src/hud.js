@@ -1,6 +1,6 @@
 // 對戰畫面上的所有文字與標記
 import * as THREE from 'three';
-import { WEAPONS, FOES, NADES } from './sim/data.js';
+import { MODS, FOES, NADES } from './sim/data.js';
 const $ = s => document.querySelector(s), hex = c => '#' + c.toString(16).padStart(6, '0'), txt = (id, v) => { const e = $(id); if (e._t !== v) { e._t = v; e.textContent = v; } };
 const v3 = new THREE.Vector3();
 const SPEAK = { 零七: '#8fd8ff', 雨刃: '#ff7a8a', 廣播: '#ffd27a', 保全: '#ffab6b', 雜訊: '#b9c2cf', 訊號: '#b9c2cf', 系統: '#9fe6ff', 'K-ROW': '#ffd23a', 霓影: '#ff8ac4', 'VEX-9': '#c79bff', 主播: '#ffd27a', 幽頻: '#7de08f', 鈦鴉: '#ffc070', 赤弦: '#ff7a4a', NULLA: '#e8f4ff', 工人: '#ffb060', 居民: '#ffd9a0', 檔案: '#bfe8f0', '樣本 01': '#bfe0ff', '樣本 03': '#bfe0ff', '樣本 06': '#bfe0ff', 董事一: '#d9c8a8', 董事二: '#d9c8a8', 董事三: '#d9c8a8', 董事四: '#d9c8a8' };
@@ -19,10 +19,10 @@ export class Hud {
   }
   hurt(a, me, d) { this.tint = Math.min(1, Math.max(this.tint, .3) + d / 70); if (!a) return; let D = this.dirs.find(k => k.a === a && k.t > 0) || this.dirs.find(k => k.t <= 0); if (!D) { if (this.dirs.length > 3) D = this.dirs[0]; else { const el = document.createElement('i'); $('#hurtdir').append(el); this.dirs.push(D = { el }); } } D.a = a; D.x = a.pos.x; D.z = a.pos.z; D.t = 1.1; }
   update(dt, W, cam, S) {
-    const me = W.me, w = WEAPONS[me.wi], st = me.ws[me.wi], pc = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, v)) + '%'; };
+    const me = W.me, w = W.wOf(me), st = me.ws[me.wi], pc = (id, v) => { $(id).style.width = Math.max(0, Math.min(100, v)) + '%'; };
     pc('#hpB', 100 * me.hp / me.hpMax); pc('#shB', 100 * me.sh / me.shMax); txt('#hpN', String(Math.ceil(me.hp))); $('#life').classList.toggle('low', me.hp < me.hpMax * .35);
-    txt('#wN', w.name); txt('#amN', String(st.ammo)); txt('#amM', '/' + w.mag); $('#wN').style.color = hex(w.color); $('#gun').classList.toggle('low', st.ammo <= w.mag * .25); $('#rl').style.opacity = st.reload > 0 ? 1 : 0; if (st.reload > 0) pc('#rlB', 100 * (1 - st.reload / w.reload));
-    const ab = me.op, cd = me.abT / ab.cd; for (const id of ['#abI', '#bAb']) $(id).style.setProperty('--cd', (cd * 360).toFixed(0) + 'deg'); txt('#abN', me.abT > 0 ? String(Math.ceil(me.abT)) : ab.abName); $('#bAb').classList.toggle('rdy', cd <= 0); txt('#bAbT', me.abT > 0 ? String(Math.ceil(me.abT)) : ab.abName.slice(-2)); $('#cross').style.setProperty('--g', (6 + (w.spread * (me.ads ? .4 : 1) + me.spread + w.move * Math.min(1, Math.hypot(me.vel.x, me.vel.z) / 6)) * 520).toFixed(0) + 'px'); $('#cross').classList.toggle('hide', me.sprint || !me.alive || (me.ads && me.wi === 2)); $('#scope').classList.toggle('on', me.ads && me.wi === 2);
+    txt('#wN', w.mod ? `${w.name}・${MODS[w.mod].name}` : w.name); txt('#amN', String(st.ammo)); txt('#amM', '/' + w.mag); $('#wN').style.color = hex(w.color); $('#gun').classList.toggle('low', st.ammo <= w.mag * .25); $('#rl').style.opacity = st.reload > 0 ? 1 : 0; if (st.reload > 0) pc('#rlB', 100 * (1 - st.reload / w.reload));
+    const ab = me.op, cd = me.abT / ab.cd; for (const id of ['#abI', '#bAb']) $(id).style.setProperty('--cd', (cd * 360).toFixed(0) + 'deg'); txt('#abN', me.abT > 0 ? String(Math.ceil(me.abT)) : ab.abName); $('#bAb').classList.toggle('rdy', cd <= 0); txt('#bAbT', me.abT > 0 ? String(Math.ceil(me.abT)) : ab.abName.slice(-2)); $('#cross').style.setProperty('--g', (6 + (w.spread * (1 - .7 * (me.heat || 0)) * (me.ads ? .4 : 1) + me.spread + w.move * Math.min(1, Math.hypot(me.vel.x, me.vel.z) / 6)) * 520).toFixed(0) + 'px'); $('#cross').classList.toggle('hide', me.sprint || !me.alive || (me.ads && me.wi === 2)); $('#scope').classList.toggle('on', me.ads && me.wi === 2);
     for (const k in NADES) { const n = me.nades[k], c = k === 'smoke' ? 'Smoke' : 'Flash'; txt(`#n${c}`, String(n)); txt(`#b${c} b`, String(n)); $(`#g${c}`).classList.toggle('no', !n); $(`#b${c}`).classList.toggle('no', !n); }
     // 字幕
     this.sayT = (this.sayT || 0) - dt; if (this.sayT <= 0) { const s = this.q.shift(), e = $('#sub'); if (s) { txt('#subW', s[0]); txt('#subT', s[1]); $('#subW').style.color = SPEAK[s[0]] || '#fff'; e.classList.toggle('noise', !!s[2]); e.classList.add('on'); this.sayT = (1.5 + s[1].length * .13) * (this.q.length > 2 ? .68 : 1); this.onSay && this.onSay(s); } else e.classList.remove('on'); }

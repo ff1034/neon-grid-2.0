@@ -76,7 +76,7 @@ node tools/test-nades.mjs
 - three.js r169（MIT）、Draco 解碼器（Apache 2.0）
 - 人形骨架與動作：Quaternius Universal Animation Library（推定 CC0，依據見 `neon-grid-tpc/README.md`）
 - 材質、地圖、音效都由程式產生。
-- 角色（8 個）與武器（3 把）是自己用 Blender 腳本建的，見下方「角色與武器」。
+- 角色（8 個）與武器（6 把）是自己用 Blender 腳本建的，見下方「角色與武器」。
 
 ## 角色與武器
 - 看模型：開啟遊戲後把網址改成 `/viewer.html`，可以看八個角色的站、走、跑、射擊、換彈、倒下，以及四個角色的第一人稱手臂。

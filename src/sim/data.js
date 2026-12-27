@@ -3,8 +3,27 @@ export const WEAPONS = [
   { id: 'ar', name: 'AR-7 脈衝步槍', short: '步槍', model: 'gun_pulse', color: 0x2ef2ff, dmg: 20, rate: 7.5, mag: 30, reload: 1.7, range: 120, pellets: 1, spread: .008, move: .012, head: 1.6, near: 25, far: 70, min: .55, ads: 1.35, kick: .55, assist: 1 },
   { id: 'sg', name: 'SG-4 電弧霰彈', short: '霰彈', model: 'gun_arc', color: 0xff2fb4, dmg: 10, rate: 1.2, mag: 6, reload: 2.1, range: 26, pellets: 9, spread: .055, move: 0, head: 1.25, near: 5, far: 20, min: .2, ads: 1.15, kick: 1.5, assist: 1.2 },
   { id: 'lr', name: 'LR-9 軌道狙擊', short: '狙擊', model: 'gun_rail', color: 0xffb43a, dmg: 95, rate: .8, mag: 5, reload: 2.8, range: 200, pellets: 1, spread: .012, move: .03, head: 2, near: 999, far: 999, min: 1, ads: 3.2, kick: 2, assist: .7 },
+  // 以下三把過關後解鎖（ch），開場前三格自己選。敵人與機器人只用上面三把，所以他們的數值不變
+  { id: 'mp', name: 'MP-2 蜂鳴衝鋒槍', short: '衝鋒', model: 'gun_mp', ch: 4, color: 0xb4ff4a, dmg: 14, rate: 13, mag: 36, reload: 1.6, range: 90, pellets: 1, spread: .014, move: 0, head: 1.4, near: 12, far: 30, min: .35, ads: 1.25, kick: .38, assist: 1.1, note: '跑著打也不會散，超過 12 公尺掉得快' },
+  { id: 'lm', name: 'LM-6 轟鳴機槍', short: '機槍', model: 'gun_lm', ch: 6, color: 0xff7a34, dmg: 15, rate: 10, mag: 80, reload: 4, range: 140, pellets: 1, spread: .022, move: .016, head: 1.4, near: 40, far: 90, min: .6, ads: 1.4, kick: .75, assist: .9, heat: .045, walk: .82, note: '越打越準，但走得慢、換彈久' },
+  { id: 'pl', name: 'PL-1 電漿榴彈', short: '榴彈', model: 'gun_pl', ch: 8, color: 0xa88bff, dmg: 80, rate: .9, mag: 4, reload: 2.3, range: 45, pellets: 1, spread: .004, move: .01, head: 1, near: 999, far: 999, min: 1, ads: 1.2, kick: 1.6, assist: 1.1, arc: { v: 36, g: 9, r: 3.4, min: .45, self: .3 }, note: '拋物線飛行、範圍傷害，太近會炸到自己' },
 ];
+/** 新槍對應到哪一把基本槍（鏡像頭目用） */
+export const BASE = [0, 1, 2, 0, 0, 1];
 export function dmgAt(w, t) { if (t <= w.near) return w.dmg; const k = t >= w.far ? w.min : 1 - (1 - w.min) * (t - w.near) / (w.far - w.near); return w.dmg * k; }
+
+/** 配件：每把槍一格，有好處也有代價，都不加傷害。ch 是過了哪一章才解鎖；對戰全部開放 */
+export const MODS = {
+  comp: { id: 'comp', name: '穩定器', ch: 1, good: '後座 −30%', bad: '換彈慢 10%', kick: .7, reload: 1.1 },
+  quick: { id: 'quick', name: '快拆彈匣', ch: 3, good: '換彈快 25%', bad: '彈匣 −20%', reload: .75, mag: .8 },
+  ext: { id: 'ext', name: '擴充彈匣', ch: 5, good: '彈匣 +35%', bad: '換彈慢 15%', reload: 1.15, mag: 1.35 },
+  sup: { id: 'sup', name: '消音器', ch: 7, good: '槍聲只驚動 12 公尺內的敵人', bad: '有效距離 −15%', loud: 12, reach: .85 },
+};
+/** 槍裝上配件後的實際數值；沒裝就是原本那一把 */
+export function gear(w, id) {
+  const m = MODS[id]; if (!m) return w; const g = { ...w, mod: id, kick: w.kick * (m.kick || 1), grow: m.kick || 1, reload: +(w.reload * (m.reload || 1)).toFixed(3), mag: Math.round(w.mag * (m.mag || 1)), loud: m.loud };
+  if (m.reach && !w.arc) { if (w.near > 900) { g.near = 60; g.far = 130; g.min = .75; } else { g.near = w.near * m.reach; g.far = w.far * m.reach; } } if (m.reach && w.arc) g.arc = { ...w.arc, v: w.arc.v * m.reach }; return g;
+}
 
 export const OPS = {
   seven: { id: 'seven', name: '零七', code: 'UNIT 07', role: '突擊', hp: 100, sh: 60, speed: 6, color: 0x2f7fd8, ab: 'dash', cd: 6, abName: '相位衝刺', abDesc: '往移動方向瞬間衝 7 公尺', bio: '在競技場長大，直到聽見自己的聲音求救。' },

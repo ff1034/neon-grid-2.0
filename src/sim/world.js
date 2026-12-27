@@ -1,6 +1,6 @@
 // 規則核心：角色、射擊、技能、敵人 AI、任務流程、小隊對抗。沒有畫面程式碼；發生的事用 emit(名稱, 資料) 通知外面
 import { P, Terrain, Nav, move, clamp, wrap, dist2, aimDir } from './geo.js';
-import { WEAPONS, OPS, FOES, DIFFS, TDM, NADES, dmgAt } from './data.js';
+import { WEAPONS, OPS, FOES, DIFFS, TDM, NADES, dmgAt, gear } from './data.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), TICK = 1 / 60;
 const REGEN_WAIT = 4, REGEN = 22;
@@ -28,11 +28,15 @@ export class World {
     this.o = o; this.level = o.level; this.mode = o.mode; this.D = DIFFS[o.diff] || DIFFS.normal; this.emit = o.emit || (() => { });
     this.T = new Terrain(o.level);
     if (!navCache.has(o.level)) navCache.set(o.level, new Nav(this.T)); this.nav = navCache.get(o.level); this.nav.T = this.T;
-    this.actors = []; this.items = []; this.zones = []; this.walls = []; this.nades = []; this.clouds = []; this.smokeAt = 0; this.time = 0; this.acc = 0; this.ids = 1; this.scan = { t: 0, team: 0 };
+    this.actors = []; this.items = []; this.zones = []; this.walls = []; this.nades = []; this.shells = []; this.clouds = []; this.smokeAt = 0; this.time = 0; this.acc = 0; this.ids = 1; this.scan = { t: 0, team: 0 };
     this.over = null; this.aiTurn = 0; this.rings = []; this.can = null; this.cut = new Set(); this.lit = new Set(); this.pours = []; this.seen = false; this.adrift = null; this.sw = (o.level.switches || []).map(s => ({ ...s, prog: 0 })); this.wind = { k: 0, warn: false }; this.water = -99; this.choices = { ...(o.choices || {}) }; this.mirror = o.mirror || { wi: 0 }; this.locked = o.mode === 'story' ? (o.level.locked || []).slice() : []; this.stats = { shots: 0, hits: 0, heads: 0, downs: 0, deaths: 0, time: 0 };
-    const s = o.level.start; this.me = this.addPlayer(OPS[o.op] || OPS.seven, 1, s, true);
+    const s = o.level.start; this.me = this.addPlayer(OPS[o.op] || OPS.seven, 1, s, true); this.equip(o.mods, o.kit);
     if (o.mode === 'tdm') this.initTDM(); else { this.items = (o.level.items || []).map(i => ({ ...i, on: !i.when || !!i.when(this.choices) })); this.step = -1; this.nextStep(); }
   }
+  /** 角色現在這把槍的實際數值（含配件） */
+  wOf(a, i = a.wi) { return (a.gear || WEAPONS)[i]; }
+  /** 換上選好的配件，彈匣重新裝滿 */
+  equip(mods, kit) { const a = this.me; a.kit = kit || a.kit || [0, 1, 2]; a.wi = a.kit.find(i => !this.locked.includes(i)) ?? 0; a.heat = 0; a.gear = WEAPONS.map(w => gear(w, mods?.[w.id])); a.ws.forEach((s, i) => { s.ammo = a.gear[i].mag; s.reload = 0; }); }
   base(team, pos) { return { id: this.ids++, team, pos: { x: pos[0], y: pos[1], z: pos[2] }, vel: { x: 0, y: 0, z: 0 }, yaw: pos[3] || 0, pitch: 0, onGround: true, alive: true, safe: pos.slice(0, 3), zapT: 0, cd: 0, sw: 0, hitT: 99, wi: 0, spread: 0, abT: 0, fireT: 99, blind: 0 }; }
   addPlayer(op, team, pos, isMe = false) {
     const a = Object.assign(this.base(team, pos), { op, isMe, name: op.name, color: op.color, hpMax: op.hp, shMax: op.sh, hp: op.hp, sh: op.sh, speed: op.speed, ws: WEAPONS.map(w => ({ ammo: w.mag, reload: 0 })), score: 0, deaths: 0, protect: 0, nades: full(), nadeT: 0 });
@@ -63,21 +67,39 @@ export class World {
     return { t, hit, head, n: hit ? null : n };
   }
   shoot(a, mul = 1, err = null) {
-    const w = WEAPONS[a.wi], o = this.eye(a), sum = new Map(), ends = [];
-    const sp = err != null ? err : w.spread * (a.ads ? .25 : 1) + w.move * Math.min(1, Math.hypot(a.vel.x, a.vel.z) / 6) * (a.ads ? .5 : 1) + a.spread;
-    for (let i = 0; i < w.pellets; i++) {
+    const w = this.wOf(a), o = this.eye(a), sum = new Map(), ends = [];
+    const sp = err != null ? err : w.spread * (1 - .7 * (a.heat || 0)) * (a.ads ? .25 : 1) + w.move * Math.min(1, Math.hypot(a.vel.x, a.vel.z) / 6) * (a.ads ? .5 : 1) + a.spread;
+    if (w.heat) a.heat = Math.min(1, (a.heat || 0) + w.heat); if (w.arc) this.launch(a, w, sp, o, mul); else for (let i = 0; i < w.pellets; i++) {
       const an = w.pellets > 1 ? i * 2.4 : rnd(0, 6.28), rr = w.pellets > 1 ? sp * Math.sqrt((i + .3) / w.pellets) : sp * Math.sqrt(Math.random());
       const d = aimDir(a.yaw + Math.cos(an) * rr / Math.max(.3, Math.cos(a.pitch)), a.pitch + Math.sin(an) * rr), r = this.trace(a, o, d, w.range);
       ends.push({ x: o.x + d.x * r.t, y: o.y + d.y * r.t, z: o.z + d.z * r.t, hit: !!r.hit, n: r.n });
       if (r.hit && this.guarded(r.hit, a, o.y + d.y * r.t)) { r.hit.guard -= dmgAt(w, r.t) * mul; ends[ends.length - 1].block = true; this.emit('block', { a, t: r.hit, broke: r.hit.guard <= 0 }); this.alert(r.hit, a.pos); }
       else if (r.hit) { const e = sum.get(r.hit) || { d: 0, head: false }; e.d += dmgAt(w, r.t) * (r.head ? w.head : 1) * mul; e.head ||= r.head; sum.set(r.hit, e); }
     }
-    a.fireT = 0; a.protect = 0; if (!a.foe) a.spread = Math.min(.03, a.spread + .0035);
+    a.fireT = 0; a.protect = 0; if (!a.foe) a.spread = Math.min(.03, a.spread + .0035 * (w.grow || 1));
     this.emit('shot', { a, w, wi: a.wi, ends });
     if (a.isMe) { this.stats.shots++; if (sum.size) this.stats.hits++; }
-    for (const b of this.actors) if (b.ai && b.team !== a.team && b.ai.state === 'idle' && dist2(a.pos, b.pos) < 28) this.alert(b, a.pos);
+    for (const b of this.actors) if (b.ai && b.team !== a.team && b.ai.state === 'idle' && dist2(a.pos, b.pos) < (w.loud || 28)) this.alert(b, a.pos);
     for (const [t, e] of sum) this.damage(t, e.d, a, e.head);
   }
+  /** 電漿榴彈：走拋物線，碰到牆、地面或敵人就爆 */
+  launch(a, w, sp, o, mul) { const an = rnd(0, 6.28), rr = sp * Math.sqrt(Math.random()), d = aimDir(a.yaw + Math.cos(an) * rr, a.pitch + Math.sin(an) * rr); this.shells.push({ a, w, mul, t: 3, id: this.ids++, pos: { ...o }, vel: { x: d.x * w.arc.v, y: d.y * w.arc.v, z: d.z * w.arc.v } }); }
+  /** 走一小段；撞到東西回傳 trace 的結果 */
+  flyShell(s, dt) { const v = s.vel, p = s.pos; v.y -= s.w.arc.g * dt; const V = Math.hypot(v.x, v.y, v.z), d = { x: v.x / V, y: v.y / V, z: v.z / V }, L = V * dt, r = this.trace(s.a, p, d, L), h = r.hit || r.t < L - 1e-6, m = h ? Math.max(0, r.t - .12) : L; p.x += d.x * m; p.y += d.y * m; p.z += d.z * m; return h ? r : null; }
+  tickShells(dt) { for (const s of this.shells) { s.t -= dt; const r = this.flyShell(s, dt); if (r || s.t <= 0) { s.t = 0; this.burst(s, r?.hit); } } if (this.shells.length) this.shells = this.shells.filter(s => s.t > 0); }
+  burst(s, direct) {
+    const { a, w, pos: p } = s, A = w.arc; let any = false; this.emit('burst', { a, w, pos: { ...p }, r: A.r });
+    for (const b of this.actors.slice()) {
+      if (!b.alive || b.calm || (b.team === a.team && b !== a)) continue; const cy = b.fly ? b.pos.y + 1.25 : clamp(p.y, b.pos.y + .2, b.pos.y + 1.6), d = Math.max(0, Math.hypot(b.pos.x - p.x, cy - p.y, b.pos.z - p.z) - .35); if (d > A.r || (b !== direct && !this.T.los(p, { x: b.pos.x, y: Math.max(cy, b.pos.y + .9), z: b.pos.z }, a.team))) continue;
+      const dm = w.dmg * s.mul * (b === direct ? 1 : 1 - (1 - A.min) * d / A.r); if (b === a) { this.damage(a, dm * A.self, null); continue; }
+      if (this.guarded(b, { pos: p }, b.pos.y + 1)) { b.guard -= dm; this.emit('block', { a, t: b, broke: b.guard <= 0 }); this.alert(b, a.pos); } else { any = true; this.damage(b, dm, a); }
+    }
+    if (a.isMe && any) this.stats.hits++; for (const b of this.actors) if (b.ai && b.team !== a.team && b.ai.state === 'idle' && dist2(p, b.pos) < (w.loud || 28)) this.alert(b, a.pos);
+  }
+  /** 瞄準時要抬高多少才打得到 L 公尺外 */
+  arcUp(w, L) { return w.arc ? Math.atan(w.arc.g * L / (2 * w.arc.v * w.arc.v)) : 0; }
+  /** 照現在的角度射出去會不會打到敵人 */
+  arcTo(a, yaw, pitch, w) { const d = aimDir(yaw, pitch), s = { a, w, pos: this.eye(a), vel: { x: d.x * w.arc.v, y: d.y * w.arc.v, z: d.z * w.arc.v } }; let L = 0; for (let i = 0; i < 48; i++) { const r = this.flyShell(s, 1 / 30); L += w.arc.v / 30; if (r) return { ...r, t: L }; } return { t: L, hit: null }; }
   /** 盾兵：正面打不進去；繞背、打腳、閃到他，或把盾打壞都行 */
   guarded(t, a, y) { if (!(t.guard > 0) || t.blind > 0 || y - t.pos.y < .42) return false; const x = a.pos.x - t.pos.x, z = a.pos.z - t.pos.z, L = Math.hypot(x, z) || 1; return (-Math.sin(t.yaw) * x - Math.cos(t.yaw) * z) / L > .5; }
   damage(t, d, a, head = false) {
@@ -141,14 +163,14 @@ export class World {
   /* ---------- 玩家輸入。i: {mx, mz, yaw, pitch, sprint, jump, fire, reload, sw, ability, ads} ---------- */
   control(a, i, dt) {
     if (!a.alive) return; if (Number.isFinite(i.yaw)) { a.yaw = wrap(i.yaw); a.pitch = clamp(i.pitch, -1.5, 1.5); }
-    const w = WEAPONS[a.wi], st = a.ws[a.wi]; a.ads = !!i.ads && st.reload <= 0; a.sprint = !!i.sprint && i.mz > .5 && !i.fire && !a.ads && a.fireT > .25;
-    let L = Math.hypot(i.mx, i.mz), k = L > 1 ? 1 / L : 1; const v = a.speed * (a.sprint ? 1.38 : 1) * (a.ads ? .62 : 1), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    const w = this.wOf(a), st = a.ws[a.wi]; a.ads = !!i.ads && st.reload <= 0; a.sprint = !!i.sprint && i.mz > .5 && !i.fire && !a.ads && a.fireT > .25;
+    let L = Math.hypot(i.mx, i.mz), k = L > 1 ? 1 / L : 1; const v = a.speed * (a.sprint ? 1.38 : 1) * (a.ads ? .62 : 1) * (w.walk || 1), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
     let wx = (i.mx * c - i.mz * s) * k * v, wz = (-i.mx * s - i.mz * c) * k * v;
     if (a.dash) { wx = a.dash.x * 42; wz = a.dash.z * 42; a.vel.x = wx; a.vel.z = wz; a.dash.t -= dt; if (a.dash.t <= 0) { a.dash = null; a.vel.x *= .2; a.vel.z *= .2; } }
     if (a.isMe && this.wind.k > 0 && this.exposed(a)) { wx += this.level.wind.dir[0] * this.level.wind.f * this.wind.k; wz += this.level.wind.dir[1] * this.level.wind.f * this.wind.k; }
     if (a.isMe && this.water > a.pos.y + .5) { wx *= .74; wz *= .74; }
     move(a, this.T, wx, wz, i.jump, dt);
-    if (i.sw != null && i.sw !== a.wi && WEAPONS[i.sw] && !(this.locked && this.locked.includes(i.sw))) { st.reload = 0; a.wi = i.sw; a.sw = .4; this.emit('switch', a); return; }
+    if (i.sw != null && i.sw !== a.wi && WEAPONS[i.sw] && (!a.kit || a.kit.includes(i.sw)) && !(this.locked && this.locked.includes(i.sw))) { st.reload = 0; a.wi = i.sw; a.sw = .4; this.emit('switch', a); return; }
     if (i.ability) this.ability(a, i.mx, i.mz); if (i.throw) this.throwNade(a, i.throw);
     if (i.reload && st.ammo < w.mag && st.reload <= 0) { st.reload = w.reload; this.emit('reload', a); }
     if (i.fire && a.cd <= 0 && a.sw <= 0 && st.reload <= 0) {
@@ -157,9 +179,9 @@ export class World {
     }
   }
   timers(a, dt) {
-    a.cd -= dt; a.sw -= dt; a.hitT += dt; a.fireT += dt; a.blind = Math.max(0, a.blind - dt); if (a.nadeT > 0) a.nadeT -= dt; a.abT = Math.max(0, a.abT - dt); a.spread = Math.max(0, a.spread - dt * .045); if (a.protect > 0) a.protect -= dt;
+    a.cd -= dt; a.sw -= dt; a.hitT += dt; a.fireT += dt; if (a.heat > 0 && a.fireT > .25) a.heat = Math.max(0, a.heat - dt * .9); a.blind = Math.max(0, a.blind - dt); if (a.nadeT > 0) a.nadeT -= dt; a.abT = Math.max(0, a.abT - dt); a.spread = Math.max(0, a.spread - dt * .045); if (a.protect > 0) a.protect -= dt;
     if (!a.alive) { a.downT += dt; return; }
-    if (!a.foe) { const st = a.ws[a.wi]; if (st.reload > 0 && (st.reload -= dt) <= 0) { st.reload = 0; st.ammo = WEAPONS[a.wi].mag; } }
+    if (!a.foe) { const st = a.ws[a.wi]; if (st.reload > 0 && (st.reload -= dt) <= 0) { st.reload = 0; st.ammo = this.wOf(a).mag; } }
     if (a.shMax && a.hitT > REGEN_WAIT + (a.foe ? 3 : 0) && a.sh < a.shMax) a.sh = Math.min(a.shMax, a.sh + REGEN * dt);
   }
 
@@ -334,8 +356,8 @@ export class World {
   couple() { if (!this.adrift) return; this.adrift = null; this.nav.cx = undefined; this.T.uncut(); this.emit('uncouple', null); }
   /** 站在擋風的東西後面或室內就不會被吹動 */
   exposed(a) { const d = this.level.wind.dir, o = { x: a.pos.x, y: a.pos.y + .8, z: a.pos.z }; return this.T.ray(o, { x: -d[0], y: 0, z: -d[1] }, 3.2) >= 3.2 && this.T.ray(o, { x: 0, y: 1, z: 0 }, 9) >= 9; }
-  retry() { this.pours = []; if (this.quiet && this.step < this.level.quiet) this.seen = false; for (const w of this.sw) if (w.done && w.from != null && !w.note && w.ds === this.step) { w.done = false; if (w.lit) this.lit.delete(w.lit); if (w.again) this.cut.delete(w.off); if (w.fx === 'uncouple') this.couple(); } this.rings = []; this.nades = []; this.clouds = []; for (const a of this.actors.slice()) { if (a.civ && this.S?.free) this.remove(a); else if (a.civ) { Object.assign(a.pos, { x: this.cp[0], y: this.cp[1], z: this.cp[2] }); } else if (a.foe) this.remove(a); else if (a.ally && this.S?.ally) this.remove(a); else if (a.ally) { this.revive(a, this.cp || this.level.start); a.ai.hunter = false; } } this.items = this.items.filter(i => !i.drop); for (const i of this.items) if ((i.need == null || i.need >= this.step) && (!i.when || i.when(this.choices)) && !(this.adrift && i.x < this.adrift.x)) i.on = true; this.revive(this.me, this.cp || this.level.start); const sc = this.S?.type === 'score' ? this.st.score : 0; this.step--; this.nextStep(); this.st.score = sc; }
-  revive(a, p) { Object.assign(a.pos, { x: p[0], y: p[1], z: p[2] }); a.yaw = p[3] || 0; a.pitch = 0; a.vel.x = a.vel.y = a.vel.z = 0; a.hp = a.hpMax; a.sh = a.shMax; a.alive = true; a.blind = 0; if (a.nades) a.nades = full(); a.protect = 2; a.abT = 0; a.dash = null; a.mantle = null; a.ws.forEach((s, i) => { s.ammo = WEAPONS[i].mag; s.reload = 0; }); if (a.ai) Object.assign(a.ai, this.newAI({ alert: true })); this.emit('revive', a); }
+  retry() { this.pours = []; if (this.quiet && this.step < this.level.quiet) this.seen = false; for (const w of this.sw) if (w.done && w.from != null && !w.note && w.ds === this.step) { w.done = false; if (w.lit) this.lit.delete(w.lit); if (w.again) this.cut.delete(w.off); if (w.fx === 'uncouple') this.couple(); } this.rings = []; this.nades = []; this.shells = []; this.clouds = []; for (const a of this.actors.slice()) { if (a.civ && this.S?.free) this.remove(a); else if (a.civ) { Object.assign(a.pos, { x: this.cp[0], y: this.cp[1], z: this.cp[2] }); } else if (a.foe) this.remove(a); else if (a.ally && this.S?.ally) this.remove(a); else if (a.ally) { this.revive(a, this.cp || this.level.start); a.ai.hunter = false; } } this.items = this.items.filter(i => !i.drop); for (const i of this.items) if ((i.need == null || i.need >= this.step) && (!i.when || i.when(this.choices)) && !(this.adrift && i.x < this.adrift.x)) i.on = true; this.revive(this.me, this.cp || this.level.start); const sc = this.S?.type === 'score' ? this.st.score : 0; this.step--; this.nextStep(); this.st.score = sc; }
+  revive(a, p) { Object.assign(a.pos, { x: p[0], y: p[1], z: p[2] }); a.yaw = p[3] || 0; a.pitch = 0; a.vel.x = a.vel.y = a.vel.z = 0; a.hp = a.hpMax; a.sh = a.shMax; a.alive = true; a.blind = 0; if (a.nades) a.nades = full(); a.protect = 2; a.abT = 0; a.dash = null; a.mantle = null; a.ws.forEach((s, i) => { s.ammo = this.wOf(a, i).mag; s.reload = 0; }); if (a.ai) Object.assign(a.ai, this.newAI({ alert: true })); this.emit('revive', a); }
   finish(team) { if (this.over) return; this.over = { win: team === 1, team }; this.emit('over', this.over); }
 
   /* ---------- 小隊對抗 ---------- */
@@ -367,7 +389,7 @@ export class World {
       if (!a.alive && a.foe && a.downT > 6) this.remove(a);
       if (!a.alive && this.mode === 'tdm' && a.downT > a.respawn) this.revive(a, this.spawnFor(a));
     }
-    if (this.T.movers.length) this.tickMovers(); this.tickNades(dt); this.tickHazards(dt);
+    if (this.T.movers.length) this.tickMovers(); this.tickNades(dt); this.tickShells(dt); this.tickHazards(dt);
     if (this.pours.length) this.pours = this.pours.filter(p => p.t < 9.5); if (this.scanFor) for (const k in this.scanFor) this.scanFor[k] = Math.max(0, this.scanFor[k] - dt);
     for (const w of this.walls) w.t -= dt; if (this.walls.some(w => w.t <= 0)) { this.walls = this.walls.filter(w => w.t > 0); this.T.dynamic = this.walls.slice(); }
     for (const z of this.zones) { z.t -= dt; for (const a of this.actors) if (a.alive && a.team === z.team && Math.hypot(a.pos.x - z.x, a.pos.z - z.z) < z.r && Math.abs(a.pos.y - z.y) < 2) a.hp = Math.min(a.hpMax, a.hp + 14 * dt); } this.zones = this.zones.filter(z => z.t > 0);

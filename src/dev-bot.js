@@ -5,7 +5,7 @@ export function makeBot(skill = .05) {
   return (W, i, dt) => {
     const me = W.me, S = W.S, e = W.eye(me); let yaw = me.yaw, pitch = 0, fire = false, goal = null;
     if (k++ % 8 === 0) { let best = null, bd = 60; for (const a of W.actors) if (a.team !== me.team && a.alive && !a.calm && !a.inv) { const d = dist2(a.pos, me.pos); if (d < bd && W.T.los(e, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, 1)) { bd = d; best = a; } } if (best !== tgt) { tgt = best; react = .3; } } react -= dt;
-    if (tgt?.alive) { const x = tgt.pos.x - me.pos.x, z = tgt.pos.z - me.pos.z, d = Math.hypot(x, z); yaw = Math.atan2(-x, -z) + (Math.random() - .5) * skill; pitch = Math.atan2(tgt.pos.y + 1.1 - e.y, d) + (Math.random() - .5) * skill * .6; fire = react < 0; }
+    if (tgt?.alive) { const x = tgt.pos.x - me.pos.x, z = tgt.pos.z - me.pos.z, d = Math.hypot(x, z); yaw = Math.atan2(-x, -z) + (Math.random() - .5) * skill; const w = W.wOf(me); pitch = Math.atan2(tgt.pos.y + 1.1 - e.y, d) + W.arcUp(w, d) + (Math.random() - .5) * skill * .6; fire = react < 0 && !(w.arc && (d < 3 || d > 45)); if (me.kit?.includes(5) && me.kit.length > 1) { const o = me.kit.find(k => k !== 5 && !W.locked.includes(k)), far = d > 8 && me.ws[5].ammo > 0; i.sw = null; if (me.wi === 5 ? !far : far && d > 10 && W.time > (me.botSw || 0)) { i.sw = me.wi === 5 ? o : 5; me.botSw = W.time + 6; } } }
     const foe = () => W.actors.filter(a => a.team !== me.team && a.alive && !a.calm).sort((a, b) => dist2(a.pos, me.pos) - dist2(b.pos, me.pos))[0]?.pos;
     const G = W.goal; if (G) goal = { x: G[0], y: G[1], z: G[2] }; if (!S || S.type === 'clear' || S.type === 'score' || (S.type === 'use' && S.clear && W.st.left) || (S.type === 'hold' && W.st.prog >= 1)) goal = foe();
     // 路上有鎖著的門就不去拿

@@ -6,7 +6,7 @@ let ac = null, main, dryB, wet = [], amb = {}, vol = .7, live = 0, inside = fals
 const VARS = { stepWet: 4, stepDry: 4, stepMetal: 4, hitWall: 3, hitMetal: 3, ricochet: 3, hitBody: 3, hitHelm: 2, hitShield: 2, bounce: 3, casing: 3, hurt: 2, magOut: 2, magIn: 2, bolt: 2, shell: 3, dry: 1, land: 2 };
 /** 載入時先算好波形；分批做，不卡住畫面 */
 let raw = null, style = 0; export async function prepare() {
-  if (raw) return; raw = {}; const jobs = []; for (let w = 0; w < 3; w++) { for (let v = 0; v < (MOBILE ? 3 : 5); v++) jobs.push([`gun${w}`, () => gunshot(w, v, style)]); jobs.push([`zap${w}`, () => zap(w)]); } for (const k in SOUNDS) for (let v = 0; v < (VARS[k] || 1); v++) jobs.push([k, () => SOUNDS[k](v)]); jobs.push(['rain', () => rain(0)], ['roof', () => rain(1)], ['city', city], ['ir0', () => impulse(0)], ['ir1', () => impulse(1)]);
+  if (raw) return; raw = {}; const jobs = []; for (let w = 0; w < 6; w++) { for (let v = 0; v < (MOBILE ? 3 : 5); v++) jobs.push([`gun${w}`, () => gunshot(w, v, style)]); if (w < 3) jobs.push([`zap${w}`, () => zap(w)]); } for (const k in SOUNDS) for (let v = 0; v < (VARS[k] || 1); v++) jobs.push([k, () => SOUNDS[k](v)]); jobs.push(['rain', () => rain(0)], ['roof', () => rain(1)], ['city', city], ['ir0', () => impulse(0)], ['ir1', () => impulse(1)]);
   let t = performance.now(); for (const [k, f] of jobs) { (raw[k] ||= []).push(f()); if (performance.now() - t > 14) { await new Promise(r => setTimeout(r)); t = performance.now(); } } if (ac) wire();
 }
 const load = k => B[k] ||= raw?.[k]?.map(ch => { const b = ac.createBuffer(ch.length, ch[0].length, SR); ch.forEach((x, i) => b.copyToChannel(x, i)); return b; });
@@ -32,11 +32,11 @@ function play(k, o = {}) {
   n.connect(dryB); if (wired && o.wet !== 0) { const w = ac.createGain(); w.gain.value = (o.wet ?? .25) * (o.pos ? Math.min(2.2, 1 + d / 25) : 1); n.connect(w); w.connect(wet[inside ? 1 : 0].in); }
   live++; s.onended = () => { live--; }; s.start(t);
 }
-const RD = [{ list: [['magOut', .10], ['magIn', .60], ['bolt', .82]] }, { list: [['shell', .12], ['shell', .32], ['shell', .52], ['bolt', .80]] }, { list: [['bolt', .06], ['magOut', .28], ['magIn', .62], ['bolt', .84]] }];
+const RD = [{ list: [['magOut', .10], ['magIn', .60], ['bolt', .82]] }, { list: [['shell', .12], ['shell', .32], ['shell', .52], ['bolt', .80]] }, { list: [['bolt', .06], ['magOut', .28], ['magIn', .62], ['bolt', .84]] }, { list: [['magOut', .10], ['magIn', .58], ['bolt', .84]] }, { list: [['bolt', .05], ['magOut', .18], ['shell', .40], ['magIn', .58], ['shell', .72], ['bolt', .90]] }, { list: [['bolt', .06], ['shell', .22], ['shell', .36], ['shell', .50], ['shell', .64], ['magIn', .84]] }];
 export const SFX = {
   air(rainy) { dryAir = !rainy; },
-  /** 換槍聲風格：只重算三把槍；試聽時直接開一槍 */
-  gunStyle(n, demo) { if (n !== style) { style = n; if (raw?.ir1) for (let w = 0; w < 3; w++) { raw['gun' + w] = raw['gun' + w].map((_, v) => gunshot(w, v, n)); delete B['gun' + w]; } } if (demo) { SFX.fire(0); play('gun0', { gain: .62, when: .14, wet: .3 }); play('gun1', { gain: .8, when: .9, wet: .4 }); play('gun2', { gain: .85, when: 2.1, wet: .5 }); } },
+  /** 換槍聲風格：只重算槍聲；試聽時直接開一槍 */
+  gunStyle(n, demo) { if (n !== style) { style = n; if (raw?.ir1) for (let w = 0; w < 6; w++) { raw['gun' + w] = raw['gun' + w].map((_, v) => gunshot(w, v, n)); delete B['gun' + w]; } } if (demo) { SFX.fire(0); play('gun0', { gain: .62, when: .14, wet: .3 }); play('gun1', { gain: .8, when: .9, wet: .4 }); play('gun2', { gain: .85, when: 2.1, wet: .5 }); } },
   volume(v) { vol = v; if (main) main.gain.setTargetAtTime(v, ac.currentTime, .03); },
   /** 每格更新：耳朵位置、室內外、遮擋判斷 */
   listen(cam, dir, indoor, occluded, on) {
@@ -44,9 +44,9 @@ export const SFX = {
     if (!wired || (moving = (moving + 1) % 8)) return; inside = indoor; const k = on ? 1 : .25; wet[0].g.gain.setTargetAtTime(.55, t, .1); wet[1].g.gain.setTargetAtTime(.6, t, .1); amb.rain.g.gain.setTargetAtTime((dryAir ? 0 : indoor ? .045 : .22) * k, t, .35); amb.roof.g.gain.setTargetAtTime((indoor && !dryAir ? .28 : 0) * k, t, .35); amb.city.g.gain.setTargetAtTime((dryAir ? .5 : indoor ? .16 : .34) * k, t, .5);
     tin = Math.max(0, tin - 8 / 60); muf.frequency.setTargetAtTime(tin > 0 ? 420 + 6000 * (1 - Math.min(1, tin / 1.6)) ** 2 : 20000, t, .12);
   },
-  fire(wi, pos = null) { const p = pos ? { pos, ref: [9, 12, 18][wi] } : {}; play('gun' + wi, { ...p, gain: pos ? .7 : [.52, .74, .8][wi], wet: [.30, .42, .6][wi] }); if (wi === 2) play('zap2', { ...p, gain: .03, wet: .1 }); if (!pos && wi === 0) play('casing', { gain: .014, when: .34 + Math.random() * .1, wet: .1 }); if (!pos && wi === 1) play('casing', { gain: .025, rate: .55, when: .72, wet: .1 }); },
+  fire(wi, pos = null) { const p = pos ? { pos, ref: [9, 12, 18, 8, 12, 9][wi] } : {}; play('gun' + wi, { ...p, gain: pos ? .7 : [.52, .74, .8, .42, .58, .62][wi], wet: [.30, .42, .6, .24, .34, .40][wi] }); if (wi === 2) play('zap2', { ...p, gain: .03, wet: .1 }); if (wi === 5) play('zap1', { ...p, gain: .05, rate: .7, wet: .2 }); if (!pos && (wi === 0 || wi === 3 || wi === 4)) play('casing', { gain: .014, when: .34 + Math.random() * .1, wet: .1 }); if (!pos && wi === 1) play('casing', { gain: .025, rate: .55, when: .72, wet: .1 }); },
   reload(wi, dur, pos = null) { for (const [k, t] of RD[wi].list) play(k, { pos, ref: 2.5, gain: pos ? .5 : .42, when: t * dur, wet: .12 }); },
-  draw(wi) { play('dry', { gain: .25, wet: .05 }); play('bolt', { gain: .28, when: .12, rate: [1.1, .9, .85][wi], wet: .08 }); },
+  draw(wi) { play('dry', { gain: .25, wet: .05 }); play('bolt', { gain: .28, when: .12, rate: [1.1, .9, .85, 1.2, .72, .82][wi], wet: .08 }); },
   /** 我打中別人：貼近準心的確認聲，用真實材質的聲音而不是提示音 */
   hit(kind, wi) { if (kind === 'none') play('hitShield', { gain: .22, rate: .6, wet: .05 }); else play({ head: 'hitHelm', shield: 'hitShield', body: 'hitBody' }[kind], { gain: { head: .55, shield: .34, body: .42 }[kind] * (wi === 2 ? 1.3 : 1), wet: .05 }); },
   kill(head) { play(head ? 'hitHelm' : 'hitBody', { gain: .6, rate: .8, wet: .12 }); play('down', { gain: .55, when: .06, wet: .15 }); }, hurt() { play('hurt', { gain: .75, wet: .05 }); },
@@ -54,7 +54,7 @@ export const SFX = {
   step(sf, pos, run) { play({ wet: 'stepWet', dry: 'stepDry', metal: 'stepMetal' }[sf], { pos, gain: pos ? .5 : run ? .2 : .13, ref: 2.6, rate: run ? 1.04 : .95, wet: inside ? .3 : .1 }); }, land(p) { play('land', { gain: .2 + .4 * p, wet: .15 }); },
   dash(pos = null) { play('dash', { pos, ref: 5, gain: pos ? .75 : .7, wet: .35 }); }, skill() { play('heal', { gain: .5, wet: .4 }); play('ui', { gain: .4 }); }, charge(pos) { play('charge', { pos, ref: 14, gain: .42, wet: .3 }); },
   pickup() { play('pickup', { gain: .5, wet: .08 }); }, ui() { play('ui', { gain: .3, wet: 0 }); }, comm() { play('comm', { gain: .09, wet: 0 }); }, empty() { play('dry', { gain: .4, wet: .05 }); },
-  zap() { play('zap0', { gain: .5, wet: .3 }); play('zap1', { gain: .4, rate: .8, wet: .3 }); play('hurt', { gain: .4 }); }, boom(pos) { play('bang', { pos, ref: 12, gain: .5, rate: .7, wet: .6 }); }, gust() { play('hiss', { gain: .5, rate: .45, wet: .4 }); play('dash', { gain: .3, rate: .4, wet: .5 }); },
+  zap() { play('zap0', { gain: .5, wet: .3 }); play('zap1', { gain: .4, rate: .8, wet: .3 }); play('hurt', { gain: .4 }); }, plasma(pos) { play('bang', { pos, ref: 14, gain: .8, rate: .82, wet: .55 }); play('zap2', { pos, ref: 8, gain: .16, rate: .6, wet: .3 }); }, boom(pos) { play('bang', { pos, ref: 12, gain: .5, rate: .7, wet: .6 }); }, gust() { play('hiss', { gain: .5, rate: .45, wet: .4 }); play('dash', { gain: .3, rate: .4, wet: .5 }); },
   /** 持續的機關聲：電弧與列車 */
   hazard(h) { const n = performance.now(); if (h.near > .05 && n > (this.hz || 0)) { this.hz = n + 260 + Math.random() * 160; play('zap' + (Math.random() * 2 | 0), { gain: .16 * h.near, rate: .8, wet: .3 }); } if (h.train !== this.tr) { this.tr = h.train; if (h.train === .5) { play('charge', { gain: .5, rate: .5, wet: .6 }); play('ui', { gain: .6 }); } if (h.train === 1) { play('hiss', { gain: .9, rate: .55, wet: .5 }); play('bang', { gain: .3, rate: .45, wet: .6 }); } } },
   pin() { play('pin', { gain: .4, wet: .06 }); }, toss(pos = null) { play('toss', { pos, gain: .4, ref: 4, wet: .06 }); }, bounce(pos, v) { play('bounce', { pos, ref: 4, gain: Math.min(.6, v * .07), wet: .25 }); }, smoke(pos) { play('hiss', { pos, ref: 6, gain: .55, wet: .3 }); }, bang(pos) { play('bang', { pos, ref: 16, gain: 1, wet: .6 }); },
