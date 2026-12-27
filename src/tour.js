@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Terrain, clamp } from './sim/geo.js';
 export function makeTour({ L, cam, inp, buildMech, updateMech, touch }) {
   const pts = L.tour || L.mission.map((s, i) => [s.title, s.cp]).filter(p => p[1]).map(([t, c]) => [t, c[0], c[1] + 1.62, c[2], c[0] - Math.sin(c[3]) * 9, c[1] + 1.9, c[2] - Math.cos(c[3]) * 9]), T = new Terrain(L);
+  T.solid = (L.gates || []).filter(g => g.tour);   // 導覽時也照任務開始時的樣子鎖上門
   const W = { me: { pos: cam.position }, level: L, T, cut: new Set(), rings: [], S: null, st: null, water: -99, wind: { k: 0 }, actors: [], hazard: h => { if (h.from >= 6) return { live: false, dead: true }; const g = h.kind === 'train' ? 9 : h.gap, C = h.on + g, t = (time + (h.ph || 0)) % C; return { live: t < h.on, warn: t > C - (h.warn ?? .6), t: Math.min(t, h.on) }; } };
   let time = 0, n = 0, auto = 0; const e = new THREE.Euler(0, 0, 0, 'YXZ'), m = new THREE.Matrix4(), v = new THREE.Vector3();
   const bar = document.createElement('div'); bar.id = 'tour'; bar.innerHTML = `<div class="tt"></div><div class="tb"><button data-a="-1" aria-label="上一個">◀</button><button data-a="play">自動播放</button><button data-a="1" aria-label="下一個">▶</button><button data-a="hide">隱藏</button><button data-a="exit">離開</button></div><small>${touch ? '左半邊拖曳移動，右半邊拖曳轉視角' : '左右鍵切換定點，點一下畫面後用滑鼠看四周，WASD 飛行，空白鍵／C 上升下降，Shift 加速'}</small>`; document.body.append(bar);
