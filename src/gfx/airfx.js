@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { lockAtlas } from './lockfx.js';
 import { rackAtlas } from './deepfx.js';
+import { airMats, labelAtlas } from './airmore.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, ADD = THREE.AdditiveBlending, OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 export const SPEED = 86;   // 公尺／秒，約時速 310 公里
 
 /* ---------- 標示與螢幕圖集 ---------- */
 export const AK = {}; let tex = null;
 export function airAtlas(mats, mobile) {
-  lockAtlas(mats, mobile); rackAtlas(mats, mobile); facades(mats, mobile); if (tex) return;
+  airMats(mats); labelAtlas(mats, mobile); lockAtlas(mats, mobile); rackAtlas(mats, mobile); facades(mats, mobile); if (tex) return;
   const S = 2048, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), F = '"Chakra Petch","Noto Sans TC","Microsoft JhengHei",sans-serif'; let k = 57; const R = () => (k = (k * 16807) % 2147483647) / 2147483647;
   const cell = (n, x, y, w, h, f) => { AK[n] = [(x + 2) / S, 1 - (y + h - 2) / S, (x + w - 2) / S, 1 - (y + 2) / S]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); }, box = (q, x, y, w, h) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
   const T = (t, x, y, s, q, al = 'left', mw, wt = 900) => { g.fillStyle = q; g.font = `${wt} ${s}px ${F}`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x, y, mw); }, line = (q, w, ...p) => { g.strokeStyle = q; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, disc = (q, x, y, r, r2) => { g.fillStyle = q; g.beginPath(); g.ellipse(x, y, r, r2 ?? r, 0, 0, 7); g.fill(); }, ring = (q, x, y, r, w, a = 0, b = 7) => { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };
@@ -121,5 +122,5 @@ export function towerAhead(lv, x, z, H) {
 }
 /** 會被風吹得抖動的布 */
 export function flapMat(mats) {
-  if (mats.flap) return; const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }), u = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.wt = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wt;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float a=position.x*3.1+wt*19.,b=position.z*4.7+position.y*5.3+wt*13.;transformed+=normal*(sin(a)*.55+sin(b)*.45)*.018;}'); }; mats.flap = { mat: m, tile: 1, u };
+  if (mats.flap) return; const w = mats.weave.mat, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide, map: w.map, bumpMap: w.bumpMap, bumpScale: .5 }), u = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.wt = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wt;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float a=position.x*3.1+wt*19.,b=position.z*4.7+position.y*5.3+wt*13.;transformed+=normal*(sin(a)*.55+sin(b)*.45)*.018;}'); }; mats.flap = { mat: m, tile: .05, u };
 }

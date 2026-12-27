@@ -23,7 +23,7 @@ export class Kit {
   zone(x) { this.at(x, 0, 0); this.m.identity(); return this; }
   bat(mat) { mat = this.alias?.[mat] || mat; const k = mat + this.z + (this.cast ? 'c' : ''); return this.b[k] ||= { mat, cast: this.cast, p: [], n: [], u: [], c: [], i: [] }; }
   put(mat, G, x, y, z, o = {}) {
-    const B = this.bat(mat), k = B.p.length / 3, t = this.M[mat].tile || 1, { P, N, I } = G; this.l.makeRotationFromEuler(this.e.set(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z); this.w.multiplyMatrices(this.m, this.l); nm.setFromMatrix4(this.w); C.set(o.col ?? 0xffffff); if (o.k) C.multiplyScalar(o.k); const neon = mat === 'neon';
+    const B = this.bat(mat), k = B.p.length / 3, am = this.M[this.alias?.[mat]], t = (am?.own ? am : this.M[mat]).tile || 1, { P, N, I } = G; this.l.makeRotationFromEuler(this.e.set(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z); this.w.multiplyMatrices(this.m, this.l); nm.setFromMatrix4(this.w); C.set(o.col ?? 0xffffff); if (o.k) C.multiplyScalar(o.k); const neon = mat === 'neon';
     for (let i = 0; i < P.length; i += 3) { p.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(this.w); n.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(nm).normalize(); B.p.push(p.x, p.y, p.z); B.n.push(n.x, n.y, n.z); const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z); if (ay > ax && ay > az) B.u.push(p.x / t, p.z / t); else if (ax > az) B.u.push(p.z / t, p.y / t); else B.u.push(p.x / t, p.y / t);
       // 貼近地面的部分漸暗，朝下的面也暗一點：便宜的接觸陰影
       const s = neon || this.flat ? 1 : (.5 + .5 * Math.min(1, Math.max(0, p.y) / .55)) * (n.y < -.5 ? .6 : 1); B.c.push(C.r * s, C.g * s, C.b * s); }
