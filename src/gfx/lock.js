@@ -82,3 +82,4 @@ export function postLock(lv, K, tour) {
   // 全城亮燈：播放記憶時一戶一戶亮起來
   LIT.value = .85; const M = lv.mats, set = () => { const k = LIT.value; M.litD.mat.color.setScalar(.14 + .86 * k * k); M.nlitL.mat.color.setScalar(.12 + 1.3 * k); }; set(); lv.anim.push((t, dt) => { const w = lv.litTo ?? .85; if (lv.litTo != null && !lv.snap) { lv.snap = 1; LIT.value = w; } LIT.value += max(-dt, min(dt * .06, w - LIT.value)); set(); });
 }
+export { festoon, cableTo, hang, board, pole, cone, endwall };

@@ -97,8 +97,10 @@ export class World {
     t.hp = 0; t.alive = false; t.downT = 0; t.vel.x = t.vel.z = 0; this.emit('down', { t, a });
     if (a && a.isMe) this.stats.downs++; if (this.S?.type === 'score' && t.foe && a?.team === 1) this.st.score = (this.st.score || 0) + 1; if (t.isMe) this.stats.deaths++;
     if (this.mode === 'tdm') { if (a && !this.over) { a.score++; this.teams[a.team - 1]++; if (this.teams[a.team - 1] >= TDM.score) this.finish(a.team); } t.deaths++; t.respawn = TDM.respawn; }
-    else if (t.foe && Math.random() < (t.foe.boss ? 1 : t.fly ? .15 : .4)) this.items.push({ type: 'med', x: t.pos.x, y: t.fly ? t.gy : t.pos.y, z: t.pos.z, on: true, drop: true });
+    else if (t.foe && Math.random() < (t.foe.boss ? 1 : t.fly ? .15 : .4)) this.items.push({ type: 'med', x: t.pos.x, y: t.fly ? t.gy : this.dropY(t.pos), z: t.pos.z, on: true, drop: true });
   }
+  /** 掉落物落到腳下的地面；半空中被打倒時才不會浮在撿不到的高度 */
+  dropY(p) { const g = this.T.ground(p.x, p.z, p.y); return g > this.T.base - 1 && (this.T.base >= -5 || g > this.T.base + 1) ? g : p.y; }
   alert(b, pos, hurt = false) { const i = b.ai; i.last = { ...pos }; i.lost = 0; if (hurt) i.cover = Math.max(i.cover, Math.random() < .35 ? 1.6 : 0); if (i.state === 'idle') { i.state = 'hunt'; this.emit('alert', b); for (const c of this.actors) if (c.ai && c !== b && c.team === b.team && c.ai.state === 'idle' && c.alive && dist2(c.pos, b.pos) < 14) { c.ai.state = 'hunt'; c.ai.last = { ...pos }; } } }
 
   /* ---------- 技能 ---------- */

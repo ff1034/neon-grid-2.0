@@ -130,9 +130,11 @@ export class Nav {
     this.g = new Float32Array(this.nodes.length); this.from = new Int32Array(this.nodes.length); this.mark = new Int32Array(this.nodes.length); this.run = 0;
     let c = 0; for (const n of this.nodes) if (!n.comp) { c++; const st = [n]; n.comp = c; while (st.length) { const q = st.pop(); for (const [m] of this.adj(q)) if (!m.comp) { m.comp = c; st.push(m); } } }
   }
+  /** 兩格之間有沒有隔著欄杆或薄牆（格子中心站得下，不代表中間走得過去） */
+  open(n, m) { return !this.T.blocked((n.x + m.x) / 2, Math.max(n.y, m.y) + .01, (n.z + m.z) / 2, .45, 1.7, .13); }
   adj(n) {
     if (n.a) return n.a; const out = [], at = (i, j) => (i < 0 || j < 0 || i >= this.w || j >= this.h) ? null : this.cells[j * this.w + i].find(m => Math.abs(m.y - n.y) <= .62);
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = at(n.i + di, n.j + dj); if (m) out.push([m, 1 + Math.abs(m.y - n.y)]); }
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = at(n.i + di, n.j + dj); if (m && this.open(n, m)) out.push([m, 1 + Math.abs(m.y - n.y)]); }
     for (const [di, dj] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const m = at(n.i + di, n.j + dj), p = at(n.i + di, n.j), q = at(n.i, n.j + dj); if (m && p && q && Math.max(Math.abs(p.y - n.y), Math.abs(q.y - n.y), Math.abs(p.y - m.y), Math.abs(q.y - m.y)) < .2) out.push([m, 1.414 + Math.abs(m.y - n.y)]); }
     return n.a = out;
   }
