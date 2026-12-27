@@ -1,6 +1,7 @@
 // 第 2 章起的場景零件。位置與大小都來自關卡的碰撞方塊；這裡只負責長相
 import * as THREE from 'three';
 import { DECAL as D } from './kit.js';
+import { dressRail } from './airrail.js';
 import { PROPS2, DRESS2, STYLE } from './themes2.js';
 import { gridWall, gridCeil, dressGrid } from './grid.js';
 import { arenaWall, arenaCeil, dressArena } from './arena.js';
@@ -75,4 +76,4 @@ export function ceil(K, b, lv) {
 
 /** 各主題額外的東西 */
 export const DRESS = {};
-DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena; DRESS.sky = dressSky; DRESS.magma = dressMagma; DRESS.forge = dressForge; DRESS.coast = dressCoast; DRESS.deep = dressDeep;
+DRESS.grid = dressGrid; Object.assign(PROPS, PROPS2); Object.assign(DRESS, DRESS2); DRESS.arena = dressArena; DRESS.sky = dressSky; DRESS.magma = dressMagma; DRESS.forge = dressForge; DRESS.coast = dressCoast; DRESS.deep = dressDeep; DRESS.rail = dressRail;
