@@ -6,6 +6,7 @@ import { dust, mist } from './scenic.js';
 import { upgrade, lounge, rockMat, skin, lathe, puff } from './coastmore.js';
 import { upgrade2, litter, sandMat, slabMat, drift, zodiac, hull } from './coastplus.js';
 import { sub1, flock } from './magmafx.js';
+import { coastExtras, upgrade3 } from './coastgear.js';
 import { CK, SEA, rng, ocean, beach, hills, greenery, gulls, fish, jelly, holo } from './coastfx.js';
 import { COAST_PROPS, lit, dec, mid, wp, WH, SN, TE, NV, CO, DK, GR, LT, WD, CY, YE, GREEN } from './coastprops.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, H2 = PI / 2, DP = 0x3b4a53, SL = 0x59686f;
@@ -162,11 +163,11 @@ function far(K, lv, hf) {
 }
 
 export function dressCoast(K, lv) {
-  if (!lv.mats.rock.tri) { lv.mats.rock.tri = 1; rockMat(lv.mats.rock.mat); if (!lv.mobile) { sandMat(lv.mats.sand.mat); slabMat(lv.mats.slab.mat); } } ocean(lv); beach(lv); const hf = hills(lv); shore(K, lv); court(K, lv); lobby(K, lv); archive(K, lv); pier(K, lv); far(K, lv, hf); boards(K); litter(K, lv);
+  if (!lv.mats.rock.tri) { lv.mats.rock.tri = 1; rockMat(lv.mats.rock.mat); if (!lv.mobile) { sandMat(lv.mats.sand.mat); slabMat(lv.mats.slab.mat); } } ocean(lv); beach(lv); const hf = hills(lv); shore(K, lv); court(K, lv); lobby(K, lv); archive(K, lv); pier(K, lv); far(K, lv, hf); boards(K); coastExtras(K); litter(K, lv);
   portal(K, 7.75, 0, 3, 3.6, -1); portal(K, 8.25, 0, 3, 3.6, 1); for (const [z, h] of [[-13.5, 2.5], [0, 2.5], [13.5, 2.5]]) { portal(K, 21.75, z, h, 3.4, -1); portal(K, 22.25, z, h, 3.4, 1, 1); } portal(K, 53.75, 0, 3, 3.6, -1, 1); portal(K, 54.25, 0, 3, 3.6, 1);
   greenery(lv); if (lv.schools) fish(lv, lv.schools); if (lv.jel) jelly(lv, lv.jel);
   gulls(lv, [[-60, 13, 0, 22, .16], [-60, 16, 4, 30, .13], [-30, 18, -20, 26, -.15], [60, 12, 6, 18, .18], [70, 15, 0, 28, -.13], [10, 22, 30, 34, .11], [-70, 9, 18, 12, .22], [30, 24, -50, 40, .09]].slice(0, lv.mobile ? 5 : 8)); const c = dust(lv, 0xbfe0ff, .16); if (c) lv.anim.push((t, dt, cam) => { const on = cam.x > 8 && cam.x < 54; c.setHex(on ? 0x18242e : 0); });
   // 看不到的那一側不畫：檔案室裡看不到沙灘，沙灘上看不到檔案室
   let Z = null; lv.anim.push((t, dt, cam) => { if (!Z) { Z = {}; lv.g.traverse(o => { const m = /^kit .*?([0-4])c?$/.exec(o.name || ''); if (m) (Z[m[1]] ||= []).push(o); }); } const me = cam.x < -42 ? 0 : cam.x < 8 ? 1 : cam.x < 22 ? 2 : cam.x < 54 ? 3 : 4, in_ = me === 2 || me === 3; for (const k in Z) { const i = +k, on = me === 3 ? i >= 1 && (i > 1 || abs(cam.z) < 17) : me === 0 ? i !== 3 && i !== 4 : true; for (const o of Z[k]) if (o.visible !== on) o.visible = on; } });
 }
-COAST_PROPS.cwall = cwall; COAST_PROPS.relief = relief; upgrade(); upgrade2();
+COAST_PROPS.cwall = cwall; COAST_PROPS.relief = relief; upgrade(); upgrade2(); upgrade3();
