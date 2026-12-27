@@ -29,4 +29,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8820
     print(f"NEON GRID 2.0: http://localhost:{port}/")
+    http.server.ThreadingHTTPServer.request_queue_size = 128   # 模組很多，預設 5 個連線佇列會拒絕部分請求
     http.server.ThreadingHTTPServer(("0.0.0.0", port), functools.partial(Handler, directory=ROOT)).serve_forever()
