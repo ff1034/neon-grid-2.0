@@ -15,8 +15,10 @@ export function makeBot(skill = .05) {
     if (S && W.can && W.can.verb === S.verb) mx = mz = 0;
     // 前面有會傷人的電弧或列車就先等
     if (W.level.hazards && (mx || mz)) { const s = Math.sin(yaw), c = Math.cos(yaw), wx = mx * c - mz * s, wz = -mx * s - mz * c, inn = (h, x, z) => x > h.x0 - .5 && x < h.x1 + .5 && z > h.z0 - .5 && z < h.z1 + .5; for (const h of W.level.hazards) { const q = W.hazard(h); if (q.dead || (!q.live && (h.gap + h.on - q.t) > 1.2)) continue; if (me.pos.y > h.y1 || me.pos.y + 1.7 < h.y0) continue; if (!inn(h, me.pos.x, me.pos.z) && (inn(h, me.pos.x + wx, me.pos.z + wz) || inn(h, me.pos.x + wx * 2, me.pos.z + wz * 2))) mx = mz = 0; } }
-    for (const r of W.rings) { const d = Math.hypot(me.pos.x - r.x, me.pos.z - r.z) - r.r; if (d > 0 && d < 2.6 && me.onGround) i.jump = true; }
     if (tgt && !mx && !mz) mx = Math.sin(W.time * 2.2) > 0 ? 1 : -1;
+    // 站在快要噴火或通電的地方：往最近的邊緣離開
+    for (const h of W.level.hazards || []) { const p = me.pos; if (p.x < h.x0 - .6 || p.x > h.x1 + .6 || p.z < h.z0 - .6 || p.z > h.z1 + .6 || p.y > h.y1) continue; const q = W.hazard(h); if (q.dead || (!q.live && h.gap + h.on - q.t > 1)) continue; const e = [[p.x - h.x0, -1, 0], [h.x1 - p.x, 1, 0], [p.z - h.z0, 0, -1], [h.z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0], s = Math.sin(yaw), c = Math.cos(yaw); mx = e[1] * c - e[2] * s; mz = -e[1] * s - e[2] * c; }
+    for (const r of W.rings) { const d = Math.hypot(me.pos.x - r.x, me.pos.z - r.z) - r.r; if (d > 0 && d < 2.6 && me.onGround) i.jump = true; }
     return Object.assign(i, { mx, mz, yaw, pitch, fire, sprint: !tgt, use: !!W.can, ability: false, ads: false });
   };
 }

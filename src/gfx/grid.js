@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DECAL as D } from './kit.js';
 import { G2 } from './gridatlas.js';
 import { podNo, podSt } from '../levels/ch02.js';
-import { cones, dust, mist, plasma, fan, beacon, sparks, steel } from './scenic.js';
+import { DIM, cones, dust, mist, plasma, fan, beacon, sparks, steel } from './scenic.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, H2 = PI / 2, YE = 0xc9981c, DK = 0x22262b, LT = 0x9aa3ab, CU = 0xa87850;
 export const both = f => { for (const s of [1, -1]) f(s); }, rng = s => { s = (abs(s * 7919 | 0) + 13) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 /** 由 gridgear.js 填入：立體配電門板與牆上小物。用掛勾避免互相引用 */
@@ -169,6 +169,9 @@ function vault(K, lv) {
 export function dressGrid(K, lv) {
   const c = [tunnel, arcHall, platform, substation, reactorHall, vault].flatMap(f => f(K, lv)); if (!lv.mobile) cones(lv, c); dust(lv, 0xffe6c8, .22);
   HOOK.extras(K, lv);
+  // 變電場的吊燈可以被關掉：燈泡、光錐、光暈、真的光源一起暗
+  const nm = lv.mats.neon.mat; if (!nm.userData.dim) { nm.userData.dim = 1; nm.customProgramCacheKey = () => 'griddim'; nm.onBeforeCompile = s => { s.uniforms.dm = DIM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dm;varying vec3 vDp;').replace('#include <color_fragment>', '#include <color_fragment>\nif(vDp.x>14.2&&vDp.x<39.8&&vDp.y>6.5&&vDp.y<6.8)diffuseColor.rgb*=1.-dm*.94;'); }; nm.needsUpdate = true; }
+  lv.dimRoom = [14.2, 39.8]; lv.setDim = k => { DIM.value = k; lv.dk = k; for (const o of lv.glow || []) if (o.x > 14.2 && o.x < 39.8) o.m.opacity = o.o * (1 - k); };
   const R = rng(77); for (const [, x0, z0, x1, z1] of ROOMS.slice(0, 5)) for (let i = 0; i < (x1 - x0) * (z1 - z0) / 170; i++) fl(K, x0 + 2 + R() * (x1 - x0 - 4), z0 + 2 + R() * (z1 - z0 - 4), 2 + R() * 3, 2 + R() * 3, D.stain, { a: R() * 6, y: .015 });
 }
 /** 每一區的環境光、霧、反射強度，走過去時慢慢變 */
