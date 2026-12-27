@@ -93,6 +93,20 @@ function cradle(K, X, Y) {
     for (const x of [-2.3, 3.4]) { K.box('coat', x, .55, s * 14.2, .9, 1.1, 1.2, { col: 0x3a4652, b: .03 }); K.box('plain', x - .46, .62, s * 14.2, .02, .7, .9, { col: DK, b: 0 }); for (let i = 0; i < 4; i++) K.box('neon', x - .475, .40 + i * .14, s * 14.2 - .3, .01, .03, .12, { col: i === 2 ? 0xffb060 : 0x7ff0c0, k: 1.5, b: 0 }); }
   });
 }
+/** 椅子到接線箱：椅面下方的接線面板，每條線都插在插座上，落地後平貼地毯，再逐一插進接線箱 */
+function chairWires(K, R) {
+  const COL = [0x1c2228, 0x2a323a, 0x8a3426, 0x2a6484, 0xc8a050, 0x3a3f46], G = .022, uz = u => (u - 4.5) * .066, vy = v => .217 + v * .069;
+  K.at(54, 0, 0, H2); K.box('tbrz', 0, .322, .488, .668, .300, .030, { col: 0x9a7a48, b: .006 }); K.box('plain', 0, .322, .500, .640, .272, .016, { col: 0x14181c, b: .003 }); both(s => both(t => K.cyl('steel', s * .322, .322 + t * .138, .505, .007, .006, { axis: 'z', seg: 6, col: 0xe0d0a0 })));
+  for (let u = 0; u < 10; u++) for (let v = 0; v < 4; v++) { K.cyl('steel', uz(u), vy(v), .511, .0235, .012, { axis: 'z', seg: 12, col: 0xb8a068 }); K.cyl('plain', uz(u), vy(v), .530, .0195, .034, { axis: 'z', seg: 10, col: 0xc8d0d8 }); }
+  K.at(0, 0, 0);
+  for (let u = 0; u < 10; u++) for (let v = 0; v < 4; v++) { if (!K.hi && (u + v) % 2) continue;
+    // 每條線在地上有自己的位置，不重疊也不交叉
+    const slot = u * 4 + v, r = .012 + R() * .008, f = G + r, z0 = -uz(9 - u), y0 = vy(v), z1 = (slot - 19.5) * .058, z2 = (u - 4.5) * .26, y2 = .30 + v * .17, a = 54.72 + v * .08, b = 56.50 - v * .08, c = COL[R() * 6 | 0];
+    K.tube('plain', [[54.535, y0, z0], [54.60, y0 - .004, z0], [a, y0 * .62 + .01, z0 + (z1 - z0) * .12], [a + .13, f + .022, z0 + (z1 - z0) * .30], [a + .28, f, z0 + (z1 - z0) * .52], [55.45, f, z1], [55.95, f, z1], [b - .12, f, z1], [b + .06, f + .03 + v * .02, z1 + (z2 - z1) * .3], [56.70 - v * .02, y2 * .72, z2 * .85 + z1 * .15], [56.80, y2 - .01, z2], [56.88, y2, z2]], r, { n: K.hi ? 44 : 20, col: c });
+    K.cyl('steel', 56.855, y2, z2, r * 1.7, .07, { axis: 'x', seg: 10, col: 0xc8d0d8 }); }
+  // 兩道壓線條把線束固定在地毯上
+  for (const x of [55.50, 56.02]) { K.box('tbrz', x, G + .046, 0, .05, .010, 2.44, { col: LB, b: .003 }); both(s => { K.box('tbrz', x, G + .024, s * 1.215, .05, .048, .012, { col: LB, b: 0 }); K.box('tbrz', x, G + .004, s * 1.245, .07, .008, .08, { col: LB, b: 0 }); K.cyl('steel', x, G + .011, s * 1.25, .010, .006, { seg: 6 }); }); }
+}
 /** 盡頭：巨環、從椅背往上爬的纜線、弧形的機櫃牆 */
 function core(K, lv) {
   const X = 76, Y = 21.5, seg = K.hi ? 56 : 28, ring = (Q, R, w, d, col, o = {}) => { for (let i = 0; i < seg; i++) { const a = (i + .5) / seg * 2 * PI, L = 2 * PI * R / seg; if (o.gap && i % o.gap === 0) continue; Q.box(o.m || 'paint', 0, cos(a) * R, sin(a) * R, d, w, L * .975, { rx: a, col: i % 4 ? col : 0xb0bac6, b: .04 }); if (i % 2 === 0) { Q.box('steel', -d / 2 - .06, cos(a) * R, sin(a) * R, .12, w * .56, L * .6, { rx: a, col: 0x8a949e, b: .02 }); if (Q.hi) for (const e of [-1, 1]) Q.cyl('steel', -d / 2 - .13, cos(a) * (R + e * w * .18), sin(a) * (R + e * w * .18), .07, .05, { axis: 'x', seg: 8, col: 0xc8d0d8 }); } else { Q.box('plain', -d / 2 - .02, cos(a) * R, sin(a) * R, .05, w * .4, L * .7, { rx: a, col: DK, b: 0 }); Q.box('neon', -d / 2 - .05, cos(a) * R, sin(a) * R, .02, .06, L * .6, { rx: a, col: IC, k: 1.6, b: 0 }); } } };
@@ -102,8 +116,8 @@ function core(K, lv) {
   // 反向轉動的內環
   const mk = (R, w, d, v, col) => { const g = new THREE.Group(), Q = new Kit(K.M, K.hi, []); Q.alias = K.alias; Q.cast = false; Q.flat = true; Q.at(0, 0, 0); ring(Q, R, w, d, col, { gap: 7 }); Q.build(g); g.position.set(X - 1.2, Y, 0); lv.g.add(g); lv.anim.push((t, dt) => { g.rotation.x += dt * v; }); }; mk(14.4, 1.1, 1.2, .05, 0xc8d2de); mk(12.4, .6, .8, -.09, 0xe0c8a0); veil(lv, X - .2, Y, 0, 16.2); nulla(lv, X - 4, Y, 0, 4.6);
   // 纜線：椅背 → 地面 → 巨環
-  const R = rng(3), n = K.hi ? 34 : 14; K.at(0, 0, 0); for (let i = 0; i < (K.hi ? 40 : 14); i++) { const u = i % 10, v = floor(i / 10), z = (u - 4.5) * .085, y = .42 + v * .17, r = .010 + R() * .012; K.tube('plain', [[54.60, y, z], [54.86, y - .03 - R() * .05, z * 1.1], [55.4, .10 + v * .03 + R() * .05, z * 1.9], [56.2, .06 + v * .03 + R() * .04, z * 3 + (R() - .5) * .1], [56.85, .30 + v * .17, (u - 4.5) * .26]], r, { n: 18, col: [0x1c2228, 0x2a323a, 0x8a3426, 0x2a6484, 0xc8a050, 0x3a3f46][R() * 6 | 0] }); K.cyl('steel', 54.62, y, z, r * 1.7, .06, { axis: 'x', seg: 8, col: 0xc8d0d8 }); }
-  for (let i = 0; i < n; i++) { const s = (i / (n - 1) - .5) * 2, r = .04 + R() * .04, z = s * 9, y = .95 + (i % 2) * .22; K.tube('plain', [[57.95, .34 + (i % 3) * .26, s * 1.30], [58.7, .24 + (i % 3) * .20, s * 1.6], [60.4, r + .06, s * 3.0], [61.4, r + .02, s * 3.7], [64, r + .02, s * 5.4], [68, r + .02, s * 7.8], [70.4, r + .02, s * 8.7], [71.5, r + .07, z], [72.3, .5 + r + .06, z], [72.7, y - .10, z], [73.0, y, z]], r, { n: 34, col: [0x1c2228, 0x2a323a, 0x6a2a22, 0x20485e, 0x3a3f46][i % 5] }); K.cyl('steel', 72.94, y, z, r * 1.7, .14, { axis: 'x', seg: 12, col: 0xc8d0d8 }); K.cyl('plain', 72.99, y, z, r * 2.3, .05, { axis: 'x', seg: 12, col: DK }); }
+  const R = rng(3), n = K.hi ? 34 : 14; K.at(0, 0, 0); chairWires(K, R);
+  for (let i = 0; i < n; i++) { const s = (i / (n - 1) - .5) * 2, r = .04 + R() * .04, z = s * 9, y = .95 + (i % 2) * .22, k = floor(i * 36 / n), jz = (floor(k / 3) - 5.5) * .235; K.tube('plain', [[57.90, .34 + (k % 3) * .26, jz], [58.08, .33 + (k % 3) * .26, jz], [58.8, .22 + (k % 3) * .20, s * 1.7], [60.4, r + .06, s * 3.0], [61.4, r + .02, s * 3.7], [64, r + .02, s * 5.4], [68, r + .02, s * 7.8], [70.4, r + .02, s * 8.7], [71.5, r + .07, z], [72.3, .5 + r + .06, z], [72.7, y - .10, z], [73.0, y, z]], r, { n: 34, col: [0x1c2228, 0x2a323a, 0x6a2a22, 0x20485e, 0x3a3f46][i % 5] }); K.cyl('steel', 72.94, y, z, r * 1.7, .14, { axis: 'x', seg: 12, col: 0xc8d0d8 }); K.cyl('plain', 72.99, y, z, r * 2.3, .05, { axis: 'x', seg: 12, col: DK }); }
   // 壓線條：把地上的纜線固定住
   for (const [x, w] of [[61.4, 3.75], [66, 6.75], [70.4, 8.75]]) { K.box('steel', x, .185, 0, .12, .03, w * 2, { col: 0x8a949e, b: .004 }); both(s => { K.box('steel', x, .10, s * w, .12, .20, .05, { col: 0x8a949e, b: .004 }); K.box('steel', x, .012, s * (w + .10), .16, .024, .22, { col: 0x8a949e }); K.cyl('steel', x, .032, s * (w + .13), .024, .02, { seg: 6 }); }); }
   // 弧形機櫃牆：環抱椅子，在場外
