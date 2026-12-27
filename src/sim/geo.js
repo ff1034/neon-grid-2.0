@@ -21,6 +21,12 @@ export class Terrain {
     this.solid = [];     // 關著的門與閘：擋人也擋子彈
     this.movers = (level.movers || []).map(m => ({ ...m, m0: m, dx: 0, dy: 0, dz: 0 }));   // 會移動的平台
     this.base = level.base ?? 0;   // 最底的地面高度；空中關卡是很深的負值，等於沒有地面
+    this.index();
+  }
+  /** 車廂脫鉤：x 以西的地形全部拿掉；uncut 接回來 */
+  cut(x) { this.full ||= [this.boxes, this.ramps]; this.boxes = this.full[0].filter(b => b.x1 > x + .02); this.ramps = this.full[1].filter(s => s.x1 > x + .02); this.index(); }
+  uncut() { if (this.full) { [this.boxes, this.ramps] = this.full; this.full = null; this.index(); } }
+  index() {
     this.grid = new Map();
     this.boxes.forEach(b => { for (let i = Math.floor((b.x0 - 1) / CELL); i <= Math.floor((b.x1 + 1) / CELL); i++) for (let j = Math.floor((b.z0 - 1) / CELL); j <= Math.floor((b.z1 + 1) / CELL); j++) { const k = i * 4096 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } });
   }
@@ -143,7 +149,7 @@ export class Nav {
     for (let r = 0; r < 9 && bd > (r - 1) * this.s; r++)   // 頭頂上的樓層要算很遠，否則站在家具上會被當成在屋頂
       for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
       if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= this.w || j >= this.h) continue;
-      for (const n of this.cells[j * this.w + i]) if (!comp || n.comp === comp) { const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * (n.y > p.y + 1.2 ? 9 : 3); if (d < bd) { bd = d; best = n; } }
+      for (const n of this.cells[j * this.w + i]) if ((!comp || n.comp === comp) && !(n.x < this.cx)) { const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * (n.y > p.y + 1.2 ? 9 : 3); if (d < bd) { bd = d; best = n; } }
     }
     return best;
   }
@@ -155,16 +161,18 @@ export class Nav {
     for (const [d, n] of L) { let ok = true; for (let k = 1; k < 4 && ok; k++) ok = !this.T.blocked(p.x + (n.x - p.x) * k / 4, Math.max(p.y, n.y) + .01, p.z + (n.z - p.z) * k / 4, .3, 1.7, .3); if (ok && Math.abs(n.y - p.y) < .5) return n; }
     return (L.find(q => Math.abs(q[1].y - p.y) < .3) || L[0] || [0, this.nearest(p)])[1];   // 貼著斜坡側面時別選到坡上的格子
   }
+  /** 關著的門底下的格子不能走；門全開時是 null */
+  close(gates) { const S = new Set(); for (const q of gates) for (const n of this.nodes) if (n.x > q.x0 - .4 && n.x < q.x1 + .4 && n.z > q.z0 - .4 && n.z < q.z1 + .4 && n.y < q.y1 - .2 && n.y > q.y0 - 1) S.add(n.id); this.shut = S.size ? S : null; }
   /** A*；回傳路徑點，已把走得直的中間點拿掉 */
   path(a, b, cap = 6000) {
     const s = this.reach(a), e = s && this.nearest(b, s.comp); if (!s || !e) return []; if (s === e) return [e];
-    const run = ++this.run, heap = [], push = (n, f) => { let i = heap.push([f, n]) - 1; while (i) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break;[heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+    const run = ++this.run, Z = this.shut, heap = [], push = (n, f) => { let i = heap.push([f, n]) - 1; while (i) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break;[heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
     const pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break;[heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
     const hEst = n => Math.hypot(n.x - e.x, n.z - e.z) + Math.abs(n.y - e.y);
     this.g[s.id] = 0; this.mark[s.id] = run; this.from[s.id] = -1; push(s, hEst(s)); let best = s, bh = hEst(s), found = false;
     while (heap.length && cap-- > 0) {
       const [f, n] = pop(); if (n === e) { found = true; break; } if (f > this.g[n.id] + hEst(n) + 1e-3) continue;
-      for (const [m, c] of this.adj(n)) { const g = this.g[n.id] + c; if (this.mark[m.id] !== run || g < this.g[m.id] - 1e-4) { this.g[m.id] = g; this.mark[m.id] = run; this.from[m.id] = n.id; const h = hEst(m); if (h < bh) { bh = h; best = m; } push(m, g + h); } }
+      for (const [m, c] of this.adj(n)) { if (Z && Z.has(m.id)) continue; const g = this.g[n.id] + c; if (this.mark[m.id] !== run || g < this.g[m.id] - 1e-4) { this.g[m.id] = g; this.mark[m.id] = run; this.from[m.id] = n.id; const h = hEst(m); if (h < bh) { bh = h; best = m; } push(m, g + h); } }
     }
     const raw = []; for (let c = (found ? e : best).id; c >= 0; c = this.from[c]) raw.push(this.nodes[c]); raw.reverse();
     const out = [raw[0]]; let i = 0; while (i < raw.length - 1) { let k = Math.min(raw.length - 1, i + 14); while (k > i + 1 && !this.straight(raw[i], raw[k])) k--; out.push(raw[k]); i = k; }

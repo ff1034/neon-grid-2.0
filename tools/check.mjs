@@ -5,3 +5,6 @@ const chk = (n, p, near = 0) => { const q = w.nav.nearest({ x: p[0], y: p[1], z:
 chk('起點', L.start); L.mission.forEach((s, i) => { if (s.cp) chk(`第${i}步 檢查點`, s.cp); if (s.at) chk(`第${i}步 目標`, s.at, s.r || 3); (s.points || []).forEach(p => chk(`第${i}步 互動點`, p, 2)); (s.from || []).forEach(p => chk(`第${i}步 補兵`, p)); [...(s.spawn || []), ...(s.waves || []).flatMap(v => v.spawn || []), ...(s.each || []).flat()].forEach(e => chk(`第${i}步 ${e[0]}`, e.slice(1))); }); (L.items || []).forEach((s, i) => chk('補給' + i + s.type, [s.x, s.y, s.z])); (L.switches || []).forEach(s => chk('開關', s.at, 2)); (L.spawns || []).forEach((s, i) => chk('對戰出生點' + i, s));
 (L.switches || []).forEach((s, i) => chk('開關' + i, s.at, (s.r || 2) - .3));
 console.log(L.id, '方塊', L.boxes.length, '格子', w.nav.nodes.length, '問題', bad, Math.round(performance.now() - t) + 'ms');
+// 後到的增援、提燈與指路牌的位置
+L.mission.forEach((s, i) => { for (const q of [s.late, s.late?.alt]) (q?.spawn || []).forEach(e => chk(`第${i}步 增援 ${e[0]}`, [e[1], 0, e[3]])); });
+for (const [n, A] of [['提燈', L.lanterns], ['指路牌', L.guides]]) (A || []).forEach((p, i) => { if (w.T.blocked(p[0], p[1] + .02, p[2], 0, .4, .12)) console.log('有問題', n + i, p.slice(0, 3).join(), '卡在障礙裡'); });
