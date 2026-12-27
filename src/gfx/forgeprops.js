@@ -7,6 +7,7 @@ import { put, addPart, KINDS } from './bodyparts.js';
 import { MAGMA_BASE as MAGMA_PROPS, lay, face, skid, doors, stack } from './magmaprops.js';
 import { suits } from './forgesuit.js';
 import { pumpset, EXTRA } from './forgedetail.js';
+import { FORGE_GEAR } from './forgegear.js';
 import { FK, waterMat, hot, pour, pools, heart } from './forgefx.js';
 const { PI, abs, floor, max, min, round, sin, cos } = Math, H2 = PI / 2, YE = 0xd0951c, DK = 0x22262b, GR = 0x59636c, LT = 0x9aa3ab, ST = 0x4c545c, CR = 0xb8bcbc, BL = 0x35607c, TE = 0x3f7480, RU = 0x7a4630, CU = 0xb8763a, FB = 0x7a6a60;
 const both = f => { for (const s of [1, -1]) f(s); }, ry = s => s > 0 ? 0 : PI;
@@ -176,3 +177,5 @@ export const FORGE_PROPS = {
   },
 };
 for (const k in EXTRA) { const f = FORGE_PROPS[k]; FORGE_PROPS[k] = (K, b, lv) => { f(K, b, lv); EXTRA[k](K, b, lv); }; }
+/** 精緻版蓋掉舊的同名物件（放最後，EXTRA 只補還在用的舊機台） */
+Object.assign(FORGE_PROPS, FORGE_GEAR);
