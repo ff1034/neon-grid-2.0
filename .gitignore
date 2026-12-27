@@ -28,3 +28,6 @@ blender/out/
 # 套件範例附的 ual.glb：裡面 8 個 fly* 動作是套件作者加的、授權不明，不要公開再散布。
 # 需要重建角色時照 README「角色」一節的說明自己下載。
 blender/src/
+
+# 油畫與肖像的中間圖（遊戲用的是 models/art/tower.webp）
+tools/dev-art/
