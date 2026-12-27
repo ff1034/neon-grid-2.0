@@ -171,7 +171,7 @@ export function dressGrid(K, lv) {
   HOOK.extras(K, lv);
   // 變電場的吊燈可以被關掉：燈泡、光錐、光暈、真的光源一起暗
   const nm = lv.mats.neon.mat; if (!nm.userData.dim) { nm.userData.dim = 1; nm.customProgramCacheKey = () => 'griddim'; nm.onBeforeCompile = s => { s.uniforms.dm = DIM; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dm;varying vec3 vDp;').replace('#include <color_fragment>', '#include <color_fragment>\nif(vDp.x>14.2&&vDp.x<39.8&&vDp.y>6.5&&vDp.y<6.8)diffuseColor.rgb*=1.-dm*.94;'); }; nm.needsUpdate = true; }
-  lv.dimRoom = [14.2, 39.8]; lv.setDim = k => { DIM.value = k; lv.dk = k; for (const o of lv.glow || []) if (o.x > 14.2 && o.x < 39.8) o.m.opacity = o.o * (1 - k); };
+  lv.dimRoom = [14.2, 39.8]; lv.setDim = k => { DIM.value = k; lv.dk = k; for (const o of lv.dimGlow || []) if (o.x > 14.2 && o.x < 39.8) o.m.opacity = o.o * (1 - k); };
   const R = rng(77); for (const [, x0, z0, x1, z1] of ROOMS.slice(0, 5)) for (let i = 0; i < (x1 - x0) * (z1 - z0) / 170; i++) fl(K, x0 + 2 + R() * (x1 - x0 - 4), z0 + 2 + R() * (z1 - z0 - 4), 2 + R() * 3, 2 + R() * 3, D.stain, { a: R() * 6, y: .015 });
 }
 /** 每一區的環境光、霧、反射強度，走過去時慢慢變 */
