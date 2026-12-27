@@ -4,7 +4,7 @@ import { DECAL as D } from './kit.js';
 import { haz } from './grid.js';
 import { MK, sub, sub1, flock } from './magmafx.js';
 import { put, addPart, KINDS } from './bodyparts.js';
-import { MAGMA_PROPS, lay, face, skid, doors, stack } from './magmaprops.js';
+import { MAGMA_BASE as MAGMA_PROPS, lay, face, skid, doors, stack } from './magmaprops.js';
 import { suits } from './forgesuit.js';
 import { pumpset, EXTRA } from './forgedetail.js';
 import { FK, waterMat, hot, pour, pools, heart } from './forgefx.js';
