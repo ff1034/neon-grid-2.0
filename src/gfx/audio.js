@@ -3,7 +3,7 @@ import { SR, gunshot, zap, SOUNDS, rain, city, impulse } from './synth.js';
 import { MOBILE } from './actors.js';
 
 let ac = null, main, dryB, wet = [], amb = {}, vol = .7, live = 0, inside = false, ear = { x: 0, y: 0, z: 0 }, occl = () => false, muf, tin = 0, moving = 0, dryAir = false; const B = {}, last = {};
-const VARS = { stepWet: 4, stepDry: 4, stepMetal: 4, hitWall: 3, hitMetal: 3, ricochet: 3, hitBody: 3, hitHelm: 2, hitShield: 2, bounce: 3, casing: 3, hurt: 2, magOut: 2, magIn: 2, bolt: 2, shell: 3, dry: 1, land: 2 };
+const VARS = { stepWet: 4, stepDry: 4, stepMetal: 6, stepPlate: 6, hitWall: 3, hitMetal: 3, ricochet: 3, hitBody: 3, hitHelm: 2, hitShield: 2, bounce: 3, casing: 3, hurt: 2, magOut: 2, magIn: 2, bolt: 2, shell: 3, dry: 1, land: 2 };
 /** 載入時先算好波形；分批做，不卡住畫面 */
 let raw = null, style = 0; export async function prepare() {
   if (raw) return; raw = {}; const jobs = []; for (let w = 0; w < 6; w++) { for (let v = 0; v < (MOBILE ? 3 : 5); v++) jobs.push([`gun${w}`, () => gunshot(w, v, style)]); if (w < 3) jobs.push([`zap${w}`, () => zap(w)]); } for (const k in SOUNDS) for (let v = 0; v < (VARS[k] || 1); v++) jobs.push([k, () => SOUNDS[k](v)]); jobs.push(['rain', () => rain(0)], ['roof', () => rain(1)], ['city', city], ['ir0', () => impulse(0)], ['ir1', () => impulse(1)]);
@@ -51,7 +51,7 @@ export const SFX = {
   hit(kind, wi) { if (kind === 'none') play('hitShield', { gain: .22, rate: .6, wet: .05 }); else play({ head: 'hitHelm', shield: 'hitShield', body: 'hitBody' }[kind], { gain: { head: .55, shield: .34, body: .42 }[kind] * (wi === 2 ? 1.3 : 1), wet: .05 }); },
   kill(head) { play(head ? 'hitHelm' : 'hitBody', { gain: .6, rate: .8, wet: .12 }); play('down', { gain: .55, when: .06, wet: .15 }); }, hurt() { play('hurt', { gain: .75, wet: .05 }); },
   impact(kind, pos) { play(kind === 'metal' ? 'hitMetal' : 'hitWall', { pos, gain: .34, ref: 3, wet: .3 }); if (Math.random() < .14) play('ricochet', { pos, gain: .16, ref: 4, wet: .35 }); },
-  step(sf, pos, run) { play({ wet: 'stepWet', dry: 'stepDry', metal: 'stepMetal' }[sf], { pos, gain: pos ? .5 : run ? .2 : .13, ref: 2.6, rate: run ? 1.04 : .95, wet: inside ? .3 : .1 }); }, land(p) { play('land', { gain: .2 + .4 * p, wet: .15 }); },
+  step(sf, pos, run) { play({ wet: 'stepWet', dry: 'stepDry', metal: 'stepMetal', plate: 'stepPlate' }[sf], { pos, gain: pos ? .5 : run ? .2 : .13, ref: 2.6, rate: run ? 1.04 : .95, wet: inside ? .3 : .1 }); }, land(p) { play('land', { gain: .2 + .4 * p, wet: .15 }); },
   dash(pos = null) { play('dash', { pos, ref: 5, gain: pos ? .75 : .7, wet: .35 }); }, skill() { play('heal', { gain: .5, wet: .4 }); play('ui', { gain: .4 }); }, charge(pos) { play('charge', { pos, ref: 14, gain: .42, wet: .3 }); },
   pickup() { play('pickup', { gain: .5, wet: .08 }); }, ui() { play('ui', { gain: .3, wet: 0 }); }, comm() { play('comm', { gain: .09, wet: 0 }); }, empty() { play('dry', { gain: .4, wet: .05 }); },
   zap() { play('zap0', { gain: .5, wet: .3 }); play('zap1', { gain: .4, rate: .8, wet: .3 }); play('hurt', { gain: .4 }); }, plasma(pos) { play('bang', { pos, ref: 14, gain: .8, rate: .82, wet: .55 }); play('zap2', { pos, ref: 8, gain: .16, rate: .6, wet: .3 }); }, boom(pos) { play('bang', { pos, ref: 12, gain: .5, rate: .7, wet: .6 }); }, gust() { play('hiss', { gain: .5, rate: .45, wet: .4 }); play('dash', { gain: .3, rate: .4, wet: .5 }); },

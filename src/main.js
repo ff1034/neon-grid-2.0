@@ -106,7 +106,10 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && paused && state ==
 
 /* ---------- 規則核心發生的事 → 畫面與聲音 ---------- */
 const V = (p, y = 0) => new THREE.Vector3(p.x, p.y + y, p.z), items = new Map(), fields = new Map(), steps = new Map(), METAL = /^(metal|corr|rail|crate|paint|panel)$/, IN1 = p => p.x > -34 && p.x < -4 && p.z > -20 && p.z < 22 && p.y < 9, INSIDE = p => (view?.level.inside || IN1)(p);
-const surf = p => view.level.surf ? view.level.surf(p) : INSIDE(p) ? (p.y > .4 ? 'metal' : 'dry') : p.x > 59 && Math.abs(p.z) < 6 ? 'metal' : p.y > 3 || (Math.abs(p.z) > 30 && p.x > 7 && p.x < 41) ? 'dry' : 'wet';
+/** 關卡說是鐵板的地方，再看腳下真正的材質：水泥、環氧、磨石子不是鐵；貼地的厚鋼板比架空的走道悶 */
+const SOLID = /^(concrete|epoxy|floor|terrazzo|tile|white|paving|asphalt|dfloor|tmarb|toak|tcarp|tstone|sand|stage)$/;
+function steel(p) { const L = view.level; let m = null, top = -99; for (const b of L.boxes) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && Math.abs(b.y1 - p.y) < .3 && b.y1 > top) { top = b.y1; m = b.m; } if (!m && Math.abs(p.y) < .3) m = L.floors?.find(f => p.x > f[0] && p.z > f[1] && p.x < f[2] && p.z < f[3])?.[4] || 'floor'; return !m ? 'metal' : SOLID.test(m) ? 'dry' : m === 'sdeck' || p.y < .6 ? 'plate' : 'metal'; }
+const surf = p => view.level.surf ? (view.level.surf(p) === 'metal' ? steel(p) : view.level.surf(p)) : INSIDE(p) ? (p.y > .4 ? 'metal' : 'dry') : p.x > 59 && Math.abs(p.z) < 6 ? 'metal' : p.y > 3 || (Math.abs(p.z) > 30 && p.x > 7 && p.x < 41) ? 'dry' : 'wet';
 /** 腳步聲：依走過的距離觸發，聽得出敵人從哪邊來 */
 function footsteps() { for (const a of W.actors) { let s = steps.get(a); if (!s) steps.set(a, s = { x: a.pos.x, z: a.pos.z, d: 0, air: 0 }); const m = Math.hypot(a.pos.x - s.x, a.pos.z - s.z); s.x = a.pos.x; s.z = a.pos.z; if (!a.alive || m > 2 || a.fly) continue; if (!a.onGround) { s.air = Math.max(s.air, -a.vel.y); continue; } if (s.air > 4 && a.isMe) SFX.land(Math.min(1, s.air / 12)); s.air = 0; if (a.dash) continue; const run = Math.hypot(a.vel.x, a.vel.z) > 5; if ((s.d += m) > (run ? 2.1 : 1.65)) { s.d = 0; SFX.step(surf(a.pos), a.isMe ? null : a.pos, run); } } }
 const on = {

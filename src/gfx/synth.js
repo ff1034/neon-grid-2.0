@@ -51,6 +51,8 @@ export function gunshot(wi, v = 0, style = 0) {
 /** 電容放電的底色：很小聲地疊在槍聲後面，保留能量武器的味道 */
 export function zap(wi) { seed(wi + 400); const d = [.10, .22, .5][wi], x = noise(d); for (let i = 0; i < x.length; i++) { const t = i / SR; x[i] *= (rnd() < .12 + .3 * Math.exp(-t / .03) ? 1 : .12); } return norm([env(svf(x, t => 5200 - 2600 * t / d, 2.2, 1), t => Math.exp(-t / (d * .32)))]); }
 
+/** 踩在大片鋼板上：板子悶悶地震一下，沒有音高 */
+const panel = (x, at, g, k) => { for (const [f, q, a, m] of [[165, 1.1, 1, 1], [340, 1.3, .8, .8], [690, 1.2, .42, .5], [1350, 1, .2, .28]]) add(x, env(svf(noise(k * 7), f * (.86 + rnd() * .28), q, 1), t => Math.min(1, t * 900) * Math.exp(-t / (k * m))), at, g * a * 1.6); };
 const mono = (d, f) => { const x = buf(d); f(x); return norm([x]); };
 /** 其他聲音；v 是同一種聲音的第幾個變化 */
 export const SOUNDS = {
@@ -62,7 +64,9 @@ export const SOUNDS = {
   casing: v => mono(.7, x => { seed(70 + v); let t = 0, g = 1; for (let k = 0; k < 6; k++) { add(x, clank(.16, 4100 + rnd() * 1500, .028, { ratios: [1, 1.52, 2.31], click: .15 }), t, g); t += .15 * Math.pow(.66, k) + rnd() * .02; g *= .55; } }),
   stepWet: v => mono(.3, x => { seed(80 + v); add(x, thud(.12, 82 + v * 6, .024, 2.2, 900), 0, .6); add(x, env(svf(noise(.2), 2400 + rnd() * 900, .8, 1), t => Math.min(1, t * 90) * Math.exp(-t / .045) * (.5 + .5 * rnd())), .008, .55); add(x, thud(.08, 130, .014, .7, 1400), .075, .35); }),
   stepDry: v => mono(.2, x => { seed(90 + v); add(x, thud(.12, 95 + v * 7, .02, 2.6, 1100), 0, .8); add(x, env(svf(noise(.1), 3300, .7, 1), t => Math.exp(-t / .016)), .004, .3); add(x, thud(.07, 150, .012, .8, 1900), .06, .4); }),
-  stepMetal: v => mono(.4, x => { seed(100 + v); add(x, thud(.12, 110, .02, .6, 1000), 0, .8); add(x, clank(.36, 310 + v * 27, .07, { ratios: [1, 1.73, 2.4, 3.3, 4.6], click: .3 }), .002, .5); }),
+  // 鐵板腳步不用固定音高的共振（會變成敲鐵琴）：每個頻段都是很快就悶掉的雜訊，頻率每一步都不同
+  stepMetal: v => mono(.34, x => { seed(100 + v * 7); add(x, thud(.12, 92, .022, 1.8, 1000), 0, .8); panel(x, 0, 1, .034); add(x, thud(.08, 128, .013, .8, 1400), .072, .35); panel(x, .072, .4, .024); add(x, env(svf(noise(.08), 2300 + rnd() * 700, .7, 1), t => Math.min(1, t * 200) * Math.exp(-t / .012) * (rnd() < .4 ? 1 : .3)), .012, .22); }),
+  stepPlate: v => mono(.24, x => { seed(104 + v * 7); add(x, thud(.12, 88, .022, 2.4, 1050), 0, .9); panel(x, 0, .42, .020); add(x, env(svf(noise(.08), 2700, .7, 1), t => Math.exp(-t / .012)), .003, .22); add(x, thud(.07, 140, .012, .8, 1700), .066, .38); }),
   land: v => mono(.4, x => { seed(110 + v); add(x, thud(.3, 70, .055, 2.4, 900)); add(x, thud(.1, 140, .02, 1, 2200), .03, .5); }),
   hitWall: v => mono(.32, x => { seed(120 + v); add(x, env(svf(noise(.06), 2700, .7, 2), t => Math.exp(-t / .006)), 0, 1.4); add(x, thud(.1, 260, .012, 1, 2600), 0, .8); add(x, env(svf(noise(.3), 2100, .8, 1), t => Math.min(1, t * 40) * Math.exp(-t / .06) * (rnd() < .3 ? 1 : .15)), .02, .7); }),
   hitMetal: v => mono(.6, x => { seed(130 + v); add(x, clank(.3, 430 + v * 90, .022, { click: .8, bright: .8 }), 0, .45); add(x, thud(.12, 190, .02, 1.6, 1500), 0, 1); }),
